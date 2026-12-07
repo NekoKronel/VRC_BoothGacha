@@ -10,6 +10,7 @@ const state = {
   genre: localStorage.getItem("genre") || "all",
   freeOnly: localStorage.getItem("freeOnly") === "1",
   dopa: localStorage.getItem("dopa") === "1",
+  sound: localStorage.getItem("sound") !== "0", // 効果音（既定 ON）
   queue: [],         // これから出す商品（シャッフル済み）
   history: [],       // 表示した商品
   index: -1,         // history 上の現在位置
@@ -231,6 +232,8 @@ async function capsuleSummon(cards, best) {
   void ov.offsetWidth;
   ov.classList.add("drop");
   await wait(80 * 10 + 500);
+  // 落下アニメーションを外す（外さないと揺れ演出の後に再生し直されてしまう）
+  ov.classList.replace("drop", "landed");
 
   // 2. ガタガタ揺れる
   ov.classList.add("rumble");
@@ -425,6 +428,7 @@ function closeTen() {
 // ---------- ドパガキ演出: 効果 ----------
 let audio;
 function tone(freq, when, dur, type = "triangle", vol = 0.06) {
+  if (!state.sound) return;
   audio ||= new (window.AudioContext || window.webkitAudioContext)();
   const o = audio.createOscillator();
   const g = audio.createGain();
@@ -638,6 +642,12 @@ $("freeOnly").onchange = (e) => {
   state.freeOnly = e.target.checked;
   localStorage.setItem("freeOnly", state.freeOnly ? "1" : "0");
   if (!state.busy) resetPending();
+};
+$("sound").checked = state.sound;
+$("sound").onchange = (e) => {
+  state.sound = e.target.checked;
+  localStorage.setItem("sound", state.sound ? "1" : "0");
+  if (state.sound) beep(2);
 };
 $("dopa").checked = state.dopa;
 $("dopa").onchange = (e) => {
