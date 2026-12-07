@@ -37,6 +37,9 @@ jobs:
           git add data/items.json
           git diff --cached --quiet || git commit -m "Update Booth data" && git push
 
+      - name: Cache busting
+        run: sed -i "s/__BUILD__/${GITHUB_SHA::8}-${GITHUB_RUN_ID}/g" index.html
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

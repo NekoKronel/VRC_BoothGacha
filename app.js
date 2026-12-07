@@ -169,6 +169,7 @@ function openTen() {
     return { el: a, r };
   });
 
+  applyDopaVisibility();
   $("tenModal").hidden = false;
   document.body.classList.add("modal-open");
 
@@ -292,6 +293,12 @@ function celebrate(r) {
 }
 
 // ---------- 描画 ----------
+// CSS が古いままキャッシュされていても確実に隠れるよう、JS 側でも hidden を切り替える
+function applyDopaVisibility() {
+  document.body.classList.toggle("dopa", state.dopa);
+  document.querySelectorAll(".dopa-only, .rarity").forEach((el) => (el.hidden = !state.dopa));
+}
+
 function itemUrl(it) {
   return `https://booth.pm/ja/items/${it.id}`;
 }
@@ -319,7 +326,7 @@ function renderGenres() {
 function render() {
   const it = state.history[state.index];
   const card = $("card");
-  document.body.classList.toggle("dopa", state.dopa);
+  applyDopaVisibility();
   if (!it) {
     $("name").textContent = state.freeOnly ? "この条件の無料商品がありません" : "商品データがありません";
     $("shop").textContent = state.freeOnly ? "「無料のみ」を外すか、別の項目を選んでください" : "data/items.json を生成してください（README 参照）";
@@ -380,7 +387,7 @@ $("dopa").checked = state.dopa;
 $("dopa").onchange = (e) => {
   state.dopa = e.target.checked;
   localStorage.setItem("dopa", state.dopa ? "1" : "0");
-  document.body.classList.toggle("dopa", state.dopa);
+  applyDopaVisibility();
   if (state.dopa) { beep(4); burst(null, 40); }
 };
 
