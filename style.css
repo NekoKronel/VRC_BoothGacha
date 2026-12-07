@@ -166,13 +166,12 @@ body.modal-open { overflow: hidden; }
   background: repeating-linear-gradient(45deg, #2d2a38 0 10px, #3a3648 10px 20px);
 }
 .dopa .ten-card.revealed[data-rarity="SSR"] { box-shadow: 0 0 0 3px #f7c948, 0 0 24px #f7c948; animation: flip .35s ease-out, glow 1.2s ease-in-out infinite alternate; }
-.dopa .ten-card.revealed[data-rarity="UR"], .dopa .ten-card.revealed[data-rarity="LR"] { box-shadow: 0 0 0 3px #ff4d6d, 0 0 30px #b388ff; animation: flip .35s ease-out, rainbow 1.5s linear infinite; }
+.dopa .ten-card.revealed[data-rarity="UR"], .dopa .ten-card.revealed[data-rarity="LR"] { box-shadow: 0 0 0 3px #ff4d6d, 0 0 30px #b388ff; animation: flip .35s ease-out, glowCycle 2s linear infinite; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.9); } to { transform: none; } }
 @keyframes glow { to { box-shadow: 0 0 0 3px #ffe08a, 0 0 36px #f7c948; } }
 @keyframes rainbow { to { filter: hue-rotate(360deg); } }
 .modal.aura-ssr .modal-inner { box-shadow: 0 0 60px #f7c948; }
-.modal.aura-ur .modal-inner { box-shadow: 0 0 80px #b388ff; animation: rainbow 2s linear infinite; }
-.modal.aura-ur .ten-card img { animation: rainbow 2s linear infinite reverse; } /* 外側の色相回転を打ち消す */
+.modal.aura-ur .modal-inner { box-shadow: 0 0 80px #b388ff; animation: glowCycleBig 2.4s linear infinite; }
 
 /* ---------- ドパガキ演出: 単発 ---------- */
 .card.dopa-hit .thumb::after {
@@ -473,3 +472,34 @@ body:not(.dopa) .aura { display: none; }
 .notice-head { font-weight: 700; color: var(--fg); }
 .notice[open] .notice-head { margin-bottom: 6px; }
 .notice:not([open]) { padding-top: 8px; padding-bottom: 8px; }
+
+/* ---------- UR/LR: サムネの色は変えず、枠の光とキラキラで演出 ---------- */
+@keyframes glowCycle {
+  0%, 100% { box-shadow: 0 0 0 3px #ff4d6d, 0 0 26px #ff4d6d; }
+  25% { box-shadow: 0 0 0 3px #ffd23f, 0 0 26px #ffd23f; }
+  50% { box-shadow: 0 0 0 3px #3bceac, 0 0 26px #4cc9f0; }
+  75% { box-shadow: 0 0 0 3px #b388ff, 0 0 26px #b388ff; }
+}
+@keyframes glowCycleBig {
+  0%, 100% { box-shadow: 0 0 80px #ff4d6d; }
+  33% { box-shadow: 0 0 80px #ffd23f; }
+  66% { box-shadow: 0 0 80px #4cc9f0; }
+}
+.dopa .ten-card.revealed[data-rarity="LR"] { animation: flip .35s ease-out, glowCycle 1.4s linear infinite; }
+/* 光の反射が斜めに走る */
+.dopa .ten-card.revealed[data-rarity="UR"] .ten-thumb, .dopa .ten-card.revealed[data-rarity="LR"] .ten-thumb,
+.dopa .card[data-rarity="UR"] .thumb, .dopa .card[data-rarity="LR"] .thumb { overflow: hidden; }
+.dopa .ten-card.revealed[data-rarity="UR"] .ten-thumb::after, .dopa .ten-card.revealed[data-rarity="LR"] .ten-thumb::after,
+.dopa .card[data-rarity="UR"] .thumb::after, .dopa .card[data-rarity="LR"] .thumb::after {
+  content: ""; position: absolute; inset: -20%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / .55) 48%, rgb(255 255 255 / .15) 52%, transparent 60%);
+  transform: translateX(-100%); animation: shine 2.6s ease-in-out infinite;
+}
+.dopa .ten-card.revealed[data-rarity="LR"] .ten-thumb::after, .dopa .card[data-rarity="LR"] .thumb::after { animation-duration: 1.8s; }
+@keyframes shine { 0% { transform: translateX(-100%); } 55%, 100% { transform: translateX(100%); } }
+/* 小さな星がまたたく */
+.dopa .ten-card.revealed[data-rarity="UR"] .ten-thumb::before, .dopa .ten-card.revealed[data-rarity="LR"] .ten-thumb::before,
+.dopa .card[data-rarity="UR"] .thumb::before, .dopa .card[data-rarity="LR"] .thumb::before {
+  content: "✦"; position: absolute; z-index: 2; right: 8%; top: 8%; color: #fff; font-size: 1.4rem; pointer-events: none;
+  text-shadow: 0 0 6px #fff, 0 0 12px #ffd23f; animation: twinkle 1.6s ease-in-out infinite;
+}

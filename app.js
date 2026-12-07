@@ -492,6 +492,7 @@ function revealCard(c, silent = false) {
   burst(rect, [6, 10, 18, 50, 80, 120][c.r.rank], [c.r.color, "#fff"]);
   beep(c.r.rank, c.r.rank < 3);
   if (c.r.rank >= 3) shakeScreen(c.r.rank >= 4 ? 2 : 1);
+  if (c.r.rank >= 4) sparkles(rect, c.r.rank >= 5 ? 18 : 12, ["#fff", "#ffd23f", c.r.color]);
 }
 
 // SSR 以上: 画面中央にカットイン
@@ -502,7 +503,7 @@ async function cutin(c) {
   const card = c.el.querySelector(".ten-face").cloneNode(true);
   const label = document.createElement("p");
   label.className = "cutin-label";
-  label.textContent = c.r.rank >= 5 ? "LR 伝説降臨!!!!" : c.r.rank >= 4 ? "UR降臨!!!" : "SSR!!";
+  label.textContent = c.r.rank >= 5 ? "LR降臨!!!!" : c.r.rank >= 4 ? "UR降臨!!!" : "SSR!!";
   el.append(label, card);
   el.hidden = false;
   el.classList.remove("show");
@@ -632,7 +633,7 @@ function celebrate(r) {
     shakeScreen(2);
     fanfare(r.rank);
     confettiRain(r.rank >= 5 ? 240 : r.rank >= 4 ? 140 : 70);
-    flashText(r.rank >= 5 ? "LR 伝説降臨!!!!" : r.rank >= 4 ? "UR確定!!!" : "SSR!!", r.id);
+    flashText(r.rank >= 5 ? "LR降臨!!!!" : r.rank >= 4 ? "UR確定!!!" : "SSR!!", r.id);
   } else if (r.rank === 2) {
     flashText("SR!", "SR");
   } else if (r.id === "FREE") {
