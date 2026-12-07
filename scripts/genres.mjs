@@ -10,5 +10,4 @@ export const GENRES = [
   { id: "gimmick",   label: "ギミック",       emoji: "⚙️", source: { type: "search", value: "ギミック" } },
   { id: "world",     label: "ワールド",       emoji: "🏙️", source: { type: "browse", value: "3D環境・ワールド" } },
   { id: "texture",   label: "テクスチャ",     emoji: "🎨", source: { type: "browse", value: "3Dテクスチャ" } },
-  { id: "motion",    label: "モーション",     emoji: "💃", source: { type: "browse", value: "3Dモーション・アニメーション" } },
 ];

@@ -11,12 +11,17 @@
   <header>
     <h1>Booth VRChat ガチャ</h1>
     <nav id="genres" aria-label="ジャンル"></nav>
+    <div class="options">
+      <label class="toggle"><input type="checkbox" id="freeOnly"><span class="switch"></span>無料のみ</label>
+      <label class="toggle"><input type="checkbox" id="dopa"><span class="switch"></span>ドパガキ向け演出</label>
+    </div>
   </header>
 
   <main>
     <article id="card" class="card" aria-live="polite">
       <a id="thumbLink" class="thumb" target="_blank" rel="noopener">
         <img id="thumb" alt="" referrerpolicy="no-referrer">
+        <span id="rarity" class="rarity"></span>
       </a>
       <div class="info">
         <p id="genreTag" class="genre-tag"></p>
@@ -32,11 +37,29 @@
       <span id="counter" class="counter"></span>
       <button id="next" type="button" class="primary" aria-label="次へ">次へ →</button>
     </div>
-    <p class="hint">キーボード: ← → で移動 / Enter で Booth を開く ・ スマホはスワイプでも移動できます</p>
+    <button id="ten" type="button" class="ten-btn">🎰 10連ガチャ</button>
+    <p class="hint">キーボード: ← → で移動 / Enter で Booth を開く / T で10連 ・ スマホはスワイプでも移動できます</p>
+    <p class="notice">※ 商品は Booth のカテゴリ・タグ・キーワード検索の結果から自動で集めているため、選んだ項目と違う種類の商品が表示されることがあります。購入前に必ず Booth の商品ページで内容をご確認ください。</p>
   </main>
 
+  <div id="tenModal" class="modal" hidden>
+    <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="tenTitle">
+      <div class="modal-head">
+        <h2 id="tenTitle">10連ガチャ結果</h2>
+        <div>
+          <button id="tenSkip" type="button" class="small-btn">スキップ</button>
+          <button id="tenAgain" type="button" class="small-btn primary">もう10連</button>
+          <button id="tenClose" type="button" class="small-btn" aria-label="閉じる">✕</button>
+        </div>
+      </div>
+      <div id="tenGrid" class="ten-grid"></div>
+    </div>
+  </div>
+
+  <div id="fx" class="fx" aria-hidden="true"></div>
+
   <footer>
-    <p>商品データは Booth の公開一覧ページから毎日取得しています（<span id="updated">-</span> 更新）。本サイトは Booth / pixiv 非公式です。</p>
+    <p>商品データは Booth の公開一覧ページから毎日取得しています（<span id="updated">-</span> 更新）。レアリティは価格から決めたお遊び表示です。本サイトは Booth / pixiv 非公式です。</p>
   </footer>
 
   <script type="module" src="app.js"></script>

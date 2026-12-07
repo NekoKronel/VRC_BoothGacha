@@ -11,18 +11,23 @@ import { GENRES } from "./genres.mjs";
 
 const BASE = "https://booth.pm/ja";
 const PAGES = Number(process.env.PAGES || 5);
-const SORTS = ["", "new"]; // "" = 人気順(既定), "new" = 新着順
+// 取得パス: 人気順(既定) / 新着順 / 無料のみ(max_price=0)
+const PASSES = [
+  { label: "popular", params: {} },
+  { label: "new", params: { sort: "new" } },
+  { label: "free", params: { max_price: "0" } },
+];
 const DELAY_MS = Number(process.env.DELAY_MS || 1500);
 const OUT = new URL("../data/items.json", import.meta.url);
 const ONLY = process.env.GENRES ? process.env.GENRES.split(",") : null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function listUrl(source, page, sort) {
+function listUrl(source, page, params) {
   const path = source.type === "browse" ? "browse" : "search";
   const u = new URL(`${BASE}/${path}/${encodeURIComponent(source.value)}`);
   u.searchParams.append("tags[]", "VRChat");
-  if (sort) u.searchParams.set("sort", sort);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   if (page > 1) u.searchParams.set("page", String(page));
   return u.toString();
 }
@@ -98,11 +103,11 @@ async function main() {
       continue;
     }
     const map = new Map();
-    for (const sort of SORTS) {
+    for (const pass of PASSES) {
       for (let page = 1; page <= PAGES; page++) {
-        const url = listUrl(g.source, page, sort);
+        const url = listUrl(g.source, page, pass.params);
         const items = parseList(await fetchText(url));
-        console.log(`${g.id} sort=${sort || "popular"} p${page}: ${items.length}`);
+        console.log(`${g.id} ${pass.label} p${page}: ${items.length}`);
         items.forEach((it) => map.set(it.id, it));
         await sleep(DELAY_MS);
         if (items.length === 0) break;

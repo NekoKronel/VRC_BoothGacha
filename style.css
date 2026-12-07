@@ -48,7 +48,8 @@ main { flex: 1; width: 100%; max-width: 880px; margin: 0 auto; padding: 16px; }
 @keyframes pop { from { opacity: .3; transform: scale(.985); } to { opacity: 1; transform: none; } }
 
 .thumb { display: block; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--chip); }
-.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .08s; }
+.thumb img.loading { opacity: 0; }
 
 .info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .genre-tag { margin: 0; color: var(--muted); font-size: .85rem; }
@@ -78,4 +79,116 @@ footer { text-align: center; color: var(--muted); font-size: .75rem; padding: 16
 @media (max-width: 640px) {
   .card { grid-template-columns: 1fr; }
   .open-btn { align-self: stretch; text-align: center; }
+}
+
+/* ---------- オプション ---------- */
+.chip small { opacity: .6; font-size: .75em; margin-left: 2px; }
+.options { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: .9rem; user-select: none; }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.switch { width: 40px; height: 22px; border-radius: 999px; background: var(--chip); position: relative; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .15s; }
+.toggle input:checked + .switch { background: var(--accent); }
+.toggle input:checked + .switch::after { transform: translateX(18px); }
+.toggle input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.notice { margin: 8px auto 0; max-width: 640px; font-size: .78rem; color: var(--muted); background: var(--chip); padding: 10px 14px; border-radius: 10px; line-height: 1.6; }
+
+.ten-btn {
+  display: block; width: 100%; max-width: 460px; margin: 14px auto 0; padding: 14px;
+  border: 0; border-radius: 12px; font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer;
+  background: linear-gradient(90deg, #ff9a3c, #ff4d6d, #b388ff); color: #fff;
+}
+.ten-btn:active:not(:disabled) { transform: scale(.98); }
+.ten-btn:disabled { opacity: .35; cursor: default; }
+
+/* ---------- レアリティ ---------- */
+.thumb { position: relative; }
+.rarity {
+  position: absolute; top: 8px; left: 8px; padding: 2px 10px; border-radius: 6px;
+  font-weight: 900; font-size: .85rem; letter-spacing: .05em; color: #fff; background: #777;
+}
+.rarity:empty { display: none; }
+.r-FREE { background: #2bb673; }
+.r-R    { background: #6c8ebf; }
+.r-SR   { background: #9b6bdf; }
+.r-SSR  { background: linear-gradient(135deg, #f7c948, #e08e0b); }
+.r-UR   { background: linear-gradient(90deg, #ff4d6d, #ffd23f, #3bceac, #4cc9f0, #b388ff); }
+/* 演出OFF時はレアリティを控えめに */
+body:not(.dopa) .rarity { opacity: .85; font-size: .75rem; }
+
+/* ---------- 10連 ---------- */
+body.modal-open { overflow: hidden; }
+.modal { position: fixed; inset: 0; background: rgb(0 0 0 / .6); display: grid; place-items: center; padding: 12px; z-index: 10; }
+.modal[hidden] { display: none; }
+.modal-inner { background: var(--bg); border-radius: var(--radius); width: 100%; max-width: 1000px; max-height: 100%; overflow: auto; padding: 16px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.modal-head h2 { margin: 0; font-size: 1.1rem; }
+.small-btn { border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; font-weight: 700; cursor: pointer; background: var(--chip); color: var(--fg); }
+.small-btn.primary { background: var(--fg); color: var(--bg); }
+.small-btn[hidden] { display: none; }
+
+.ten-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .ten-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ten-card { position: relative; display: block; color: inherit; text-decoration: none; background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgb(0 0 0 / .1); }
+.ten-card:hover .ten-name { text-decoration: underline; }
+.ten-thumb { position: relative; aspect-ratio: 1; background: var(--chip); }
+.ten-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ten-thumb .rarity { top: 6px; left: 6px; font-size: .75rem; }
+.ten-name { margin: 6px 8px 0; font-size: .8rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ten-price { margin: 2px 8px 8px; font-size: .85rem; font-weight: 700; }
+.ten-back { display: none; }
+
+/* ドパガキ演出: 裏向き → めくり */
+.ten-card.hidden-card { pointer-events: none; }
+.ten-card.hidden-card .ten-face { visibility: hidden; }
+.ten-card.hidden-card .ten-back {
+  display: grid; place-items: center; position: absolute; inset: 0; font-size: 2.4rem; font-weight: 900; color: #fff;
+  background: repeating-linear-gradient(45deg, #2d2a38 0 10px, #3a3648 10px 20px);
+}
+.dopa .ten-card.revealed { animation: flip .35s ease-out; }
+.dopa .ten-card.revealed[data-rarity="SSR"] { box-shadow: 0 0 0 3px #f7c948, 0 0 24px #f7c948; animation: flip .35s ease-out, glow 1.2s ease-in-out infinite alternate; }
+.dopa .ten-card.revealed[data-rarity="UR"] { box-shadow: 0 0 0 3px #ff4d6d, 0 0 30px #b388ff; animation: flip .35s ease-out, rainbow 1.5s linear infinite; }
+@keyframes flip { from { transform: rotateY(90deg) scale(.9); } to { transform: none; } }
+@keyframes glow { to { box-shadow: 0 0 0 3px #ffe08a, 0 0 36px #f7c948; } }
+@keyframes rainbow { to { filter: hue-rotate(360deg); } }
+.modal.aura-ssr .modal-inner { box-shadow: 0 0 60px #f7c948; }
+.modal.aura-ur .modal-inner { box-shadow: 0 0 80px #b388ff; animation: rainbow 2s linear infinite; }
+.modal.aura-ur .ten-card img { animation: rainbow 2s linear infinite reverse; } /* 外側の色相回転を打ち消す */
+
+/* ---------- ドパガキ演出: 単発 ---------- */
+.card.dopa-hit .thumb::after {
+  content: ""; position: absolute; inset: 0; background: #fff; pointer-events: none;
+  animation: flash .35s ease-out forwards;
+}
+@keyframes flash { from { opacity: .9; } to { opacity: 0; } }
+.card.dopa-hit .rarity { animation: stamp .35s cubic-bezier(.2, 2, .4, 1); }
+@keyframes stamp { from { transform: scale(3) rotate(-15deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.card.shake { animation: shake .4s ease-in-out; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px) rotate(-.5deg); } 40%, 80% { transform: translateX(6px) rotate(.5deg); } }
+.dopa .card[data-rarity="SSR"] { box-shadow: 0 0 0 3px #f7c948, 0 0 30px rgb(247 201 72 / .6); }
+.dopa .card[data-rarity="UR"]  { box-shadow: 0 0 0 3px #ff4d6d, 0 0 40px rgb(179 136 255 / .7); }
+.dopa .ten-btn { animation: rainbow 3s linear infinite; }
+
+.fx { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
+.fx i { position: absolute; width: 9px; height: 14px; border-radius: 2px; animation: confetti 1s cubic-bezier(.15, .6, .4, 1) forwards; }
+@keyframes confetti {
+  from { transform: translate(-50%, -50%) rotate(0); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)); opacity: 0; }
+}
+.fx-text {
+  position: absolute; left: 50%; top: 35%; transform: translate(-50%, -50%);
+  font-size: clamp(2.5rem, 10vw, 5.5rem); font-weight: 900; white-space: nowrap; color: #fff;
+  -webkit-text-stroke: 3px #1d1b26; paint-order: stroke fill; text-shadow: 0 6px 0 #1d1b26;
+  animation: bigtext 1.1s ease-out forwards;
+}
+.fx-SSR { color: #ffd23f; }
+.fx-UR { color: #ff4d6d; animation: bigtext 1.1s ease-out forwards, rainbow .5s linear infinite; }
+.fx-FREE { color: #3bceac; font-size: clamp(2rem, 7vw, 3.5rem); }
+@keyframes bigtext {
+  0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
+  20% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+  35% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+  100% { transform: translate(-50%, -60%) scale(1); opacity: 0; }
 }
