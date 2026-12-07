@@ -45,7 +45,10 @@ jobs:
           fi
 
       - name: Cache busting
-        run: sed -i "s/__BUILD__/${GITHUB_SHA::8}-${GITHUB_RUN_ID}/g" index.html
+        run: |
+          BUILD="${GITHUB_SHA::8}-${GITHUB_RUN_ID}"
+          sed -i "s/__BUILD__/$BUILD/g" index.html
+          echo "{\"build\":\"$BUILD\"}" > version.json
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

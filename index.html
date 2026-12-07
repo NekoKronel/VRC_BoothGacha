@@ -81,6 +81,22 @@
     <p>商品データは Booth の公開一覧ページから毎日取得しています（<span id="updated">-</span> 更新）。本サイトは Booth / pixiv 非公式です。</p>
   </footer>
 
-  <script type="module" src="app.js?v=__BUILD__"></script>
+  <script>
+    // index.html 自体がキャッシュされていても最新版を読み込むため、毎回 version.json を確認する
+    (async () => {
+      let v = "__BUILD__";
+      try {
+        const latest = (await (await fetch("version.json", { cache: "no-store" })).json()).build;
+        if (latest && latest !== v) {
+          v = latest;
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "style.css?v=" + v;
+          document.head.appendChild(link);
+        }
+      } catch {}
+      import("./app.js?v=" + v);
+    })();
+  </script>
 </body>
 </html>

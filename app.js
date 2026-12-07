@@ -150,7 +150,7 @@ function wait(ms) {
   if (skipRequested) return Promise.resolve();
   return new Promise((r) => {
     const t = setTimeout(done, ms);
-    function done() { clearTimeout(t); wakeSkip = null; r(); }
+    function done() { clearTimeout(t); if (wakeSkip === done) wakeSkip = null; r(); }
     wakeSkip = done;
   });
 }
