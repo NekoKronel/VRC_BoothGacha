@@ -127,8 +127,8 @@ function drawTen() {
     if (!it) break;
     items.push(it);
   }
-  // 有料品が含まれる条件なら「SR以上1枠確定」
-  if (items.length === 10 && !state.freeOnly && !items.some((it) => rarityOf(it).rank >= 2)) {
+  // ドパガキ演出ON かつ有料品が含まれる条件なら「SR以上1枠確定」
+  if (state.dopa && items.length === 10 && !state.freeOnly && !items.some((it) => rarityOf(it).rank >= 2)) {
     const ids = new Set(items.map((it) => it.id));
     const sr = shuffle(pool().filter((it) => rarityOf(it).rank >= 2 && !ids.has(it.id)))[0];
     if (sr) items[9] = sr;

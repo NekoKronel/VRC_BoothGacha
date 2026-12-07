@@ -114,8 +114,15 @@ footer { text-align: center; color: var(--muted); font-size: .75rem; padding: 16
 .r-SR   { background: #9b6bdf; }
 .r-SSR  { background: linear-gradient(135deg, #f7c948, #e08e0b); }
 .r-UR   { background: linear-gradient(90deg, #ff4d6d, #ffd23f, #3bceac, #4cc9f0, #b388ff); }
-/* 演出OFF時はレアリティを控えめに */
-body:not(.dopa) .rarity { opacity: .85; font-size: .75rem; }
+/* レアリティ表示・注記はドパガキ演出ON のときだけ */
+body:not(.dopa) .rarity, body:not(.dopa) .dopa-only { display: none; }
+.rarity-note {
+  margin: 12px auto 0; max-width: 640px; padding: 8px 12px; border-radius: 10px;
+  font-size: .8rem; line-height: 1.6; text-align: center;
+  background: #fff4d6; color: #6b4e00; border: 1px solid #f2d27a;
+}
+.rarity-note.small { margin: 0 0 12px; max-width: none; font-size: .75rem; }
+@media (prefers-color-scheme: dark) { .rarity-note { background: #3a3016; color: #f5dc96; border-color: #6b5a24; } }
 
 /* ---------- 10連 ---------- */
 body.modal-open { overflow: hidden; }
