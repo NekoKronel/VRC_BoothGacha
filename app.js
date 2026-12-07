@@ -24,7 +24,8 @@ const RARITIES = [
   { id: "R", min: 1, max: 999, rank: 1, color: "#4c8dff" },
   { id: "SR", min: 1000, max: 2999, rank: 2, color: "#b05cff" },
   { id: "SSR", min: 3000, max: 5999, rank: 3, color: "#ffc61a" },
-  { id: "UR", min: 6000, max: Infinity, rank: 4, color: "#ff3d7f" },
+  { id: "UR", min: 6000, max: 9999, rank: 4, color: "#ff3d7f" },
+  { id: "LR", min: 10000, max: Infinity, rank: 5, color: "#fff2b3" }, // レジェンドレア
 ];
 function rarityOf(it) {
   if (it.price == null) return RARITIES[1];
@@ -198,23 +199,25 @@ async function summon(rank) {
     shockwave(layer, r.color);
     beep(r.rank, i === 0);
     if (i > 0) {
-      text.textContent = r.rank >= 4 ? "超激アツ!!!" : r.rank >= 3 ? "激アツ!!" : "昇格!";
+      text.textContent = r.rank >= 5 ? "伝説!!!!" : r.rank >= 4 ? "超激アツ!!!" : r.rank >= 3 ? "激アツ!!" : "昇格!";
       text.className = "summon-text";
       void text.offsetWidth;
       text.className = `summon-text show t-${r.id}`;
       shakeScreen(r.rank >= 4 ? 2 : 1);
       burst(null, r.rank >= 3 ? 50 : 20, [r.color, "#fff"]);
-      if (r.rank >= 3) lightning(layer, r.rank >= 4 ? 7 : 4);
+      if (r.rank >= 3) lightning(layer, r.rank >= 5 ? 12 : r.rank >= 4 ? 7 : 4);
     }
     await wait(i === 0 ? 500 : 600);
   }
   if (rank >= 3) {
-    text.textContent = rank >= 4 ? "！？！？" : "！？";
+    text.textContent = rank >= 5 ? "！？！？！？" : rank >= 4 ? "！？！？" : "！？";
     text.className = "summon-text";
     void text.offsetWidth;
     text.className = `summon-text show t-${RARITIES[rank].id}`;
-    lightning(layer, rank >= 4 ? 10 : 5);
-    await wait(rank >= 4 ? 700 : 450);
+    lightning(layer, rank >= 5 ? 16 : rank >= 4 ? 10 : 5);
+    if (rank >= 5) { ov.classList.add("blackout"); try { tone(55, 0, 0.8, "sawtooth", 0.05); } catch {} }
+    await wait(rank >= 5 ? 1000 : rank >= 4 ? 700 : 450);
+    ov.classList.remove("blackout");
   }
 
   // 3. ひび割れて砕け散る
@@ -222,7 +225,7 @@ async function summon(rank) {
   try { tone(140, 0, 0.25, "sawtooth", 0.04); } catch {}
   await wait(rank >= 3 ? 450 : 280);
   orb.classList.add("gone");
-  shatter(layer, RARITIES[rank].color, rank >= 3 ? 22 : 14);
+  shatter(layer, RARITIES[rank].color, rank >= 5 ? 34 : rank >= 3 ? 22 : 14);
   try { tone(1760, 0, 0.3, "triangle", 0.05); tone(2637, 0.04, 0.35, "triangle", 0.03); } catch {}
   ov.classList.add("flash");
   await wait(260);
@@ -352,7 +355,7 @@ async function capsuleSummon(cards, best) {
       }
       setCapColor(cap, cap.r);
       beep(cap.r.rank);
-      burst(cap.el.getBoundingClientRect(), cap.r.rank >= 4 ? 50 : 30, [cap.r.color, "#fff"]);
+      burst(cap.el.getBoundingClientRect(), cap.r.rank >= 5 ? 90 : cap.r.rank >= 4 ? 50 : 30, [cap.r.color, "#ffd23f", "#fff"]);
       await wait(550);
     } else {
       setCapColor(cap, cap.r);
@@ -366,14 +369,14 @@ async function capsuleSummon(cards, best) {
   // 4. 結果の煽り
   const nHigh = caps.filter((c) => c.r.rank >= 3).length;
   text.textContent =
-    best >= 4 ? "虹カプセル確定!!!" : nHigh >= 2 ? `金カプセル×${nHigh}!!` : best >= 3 ? "金カプセル!!" : best >= 2 ? "SR以上確定!" : "オープン!";
+    best >= 5 ? "LRカプセル出現!!!!" : best >= 4 ? "虹カプセル確定!!!" : nHigh >= 2 ? `金カプセル×${nHigh}!!` : best >= 3 ? "金カプセル!!" : best >= 2 ? "SR以上確定!" : "オープン!";
   text.className = `caps-text show t-${RARITIES[best].id}`;
   if (best >= 3) { shakeScreen(2); fanfare(best); }
   await wait(best >= 3 ? 900 : 500);
 
   // 5. 一斉に開く
   ov.classList.add("open");
-  screenFlash(best >= 4 ? "#ff9ad5" : best >= 3 ? "#ffe27a" : "#fff");
+  screenFlash(best >= 5 ? "#fff8d0" : best >= 4 ? "#ff9ad5" : best >= 3 ? "#ffe27a" : "#fff");
   caps.forEach((cap) => burst(cap.el.getBoundingClientRect(), 8 + cap.r.rank * 6, [cap.r.color, "#fff"]));
   try { tone(1568, 0, 0.4, "triangle", 0.05); tone(2093, 0.05, 0.5, "triangle", 0.04); } catch {}
   await wait(650);
@@ -486,7 +489,7 @@ function revealCard(c, silent = false) {
   c.el.classList.add("revealed");
   if (!state.dopa || silent) return;
   const rect = c.el.getBoundingClientRect();
-  burst(rect, [6, 10, 18, 50, 80][c.r.rank], [c.r.color, "#fff"]);
+  burst(rect, [6, 10, 18, 50, 80, 120][c.r.rank], [c.r.color, "#fff"]);
   beep(c.r.rank, c.r.rank < 3);
   if (c.r.rank >= 3) shakeScreen(c.r.rank >= 4 ? 2 : 1);
 }
@@ -499,16 +502,17 @@ async function cutin(c) {
   const card = c.el.querySelector(".ten-face").cloneNode(true);
   const label = document.createElement("p");
   label.className = "cutin-label";
-  label.textContent = c.r.rank >= 4 ? "UR降臨!!!" : "SSR!!";
+  label.textContent = c.r.rank >= 5 ? "LR 伝説降臨!!!!" : c.r.rank >= 4 ? "UR降臨!!!" : "SSR!!";
   el.append(label, card);
   el.hidden = false;
   el.classList.remove("show");
   void el.offsetWidth;
   el.classList.add("show");
   beep(c.r.rank);
-  burst(null, c.r.rank >= 4 ? 120 : 70);
+  burst(null, c.r.rank >= 5 ? 200 : c.r.rank >= 4 ? 120 : 70);
+  if (c.r.rank >= 5) { confettiRain(120); fanfare(5); }
   shakeScreen(2);
-  await wait(c.r.rank >= 4 ? 1100 : 800);
+  await wait(c.r.rank >= 5 ? 1600 : c.r.rank >= 4 ? 1100 : 800);
   el.hidden = true;
 }
 
@@ -546,15 +550,16 @@ function tone(freq, when, dur, type = "triangle", vol = 0.06) {
 function beep(rank, quiet = false) {
   try {
     const notes = [523, 587, 659, 784, 988];
-    const seq = rank >= 3 ? [0, 2, 4].map((n) => notes[n] * (rank >= 4 ? 2 : 1)) : [notes[rank]];
+    const seq = rank >= 3 ? (rank >= 5 ? [0, 2, 4, 3, 4] : [0, 2, 4]).map((n) => notes[n] * (rank >= 4 ? 2 : 1)) : [notes[rank]];
     seq.forEach((f, i) => tone(f, i * 0.07, 0.18, rank >= 3 ? "square" : "triangle", quiet ? 0.03 : 0.06));
   } catch {}
 }
 function fanfare(rank) {
   try {
     const base = rank >= 4 ? 784 : 523;
-    [0, 4, 7, 12, 7, 12, 16].forEach((st, i) =>
-      tone(base * 2 ** (st / 12), i * 0.09, i === 6 ? 0.6 : 0.15, "square", 0.05));
+    const seq = rank >= 5 ? [0, 4, 7, 12, 7, 12, 16, 19, 24] : [0, 4, 7, 12, 7, 12, 16];
+    seq.forEach((st, i) =>
+      tone(base * 2 ** (st / 12), i * 0.09, i === seq.length - 1 ? 0.9 : 0.15, "square", 0.05));
   } catch {}
 }
 
@@ -621,13 +626,13 @@ function celebrate(r) {
   card.classList.add("dopa-hit", "flip-in");
   screenFlash(r.rank >= 3 ? r.color : "#fff");
   const rect = $("thumb").getBoundingClientRect();
-  burst(rect, [25, 20, 35, 80, 140][r.rank], r.rank >= 3 ? COLORS : [r.color, "#fff", "#ffd23f"]);
-  sparkles(card.getBoundingClientRect(), [8, 6, 12, 22, 32][r.rank], r.rank >= 3 ? ["#fff", "#ffd23f", r.color] : ["#fff", r.color]);
+  burst(rect, [25, 20, 35, 80, 140, 220][r.rank], r.rank >= 3 ? COLORS : [r.color, "#fff", "#ffd23f"]);
+  sparkles(card.getBoundingClientRect(), [8, 6, 12, 22, 32, 50][r.rank], r.rank >= 3 ? ["#fff", "#ffd23f", r.color] : ["#fff", r.color]);
   if (r.rank >= 3) {
     shakeScreen(2);
     fanfare(r.rank);
-    confettiRain(r.rank >= 4 ? 140 : 70);
-    flashText(r.rank >= 4 ? "UR確定!!!" : "SSR!!", r.id);
+    confettiRain(r.rank >= 5 ? 240 : r.rank >= 4 ? 140 : 70);
+    flashText(r.rank >= 5 ? "LR 伝説降臨!!!!" : r.rank >= 4 ? "UR確定!!!" : "SSR!!", r.id);
   } else if (r.rank === 2) {
     flashText("SR!", "SR");
   } else if (r.id === "FREE") {
@@ -768,6 +773,13 @@ $("freeOnly").onchange = (e) => {
   localStorage.setItem("freeOnly", state.freeOnly ? "1" : "0");
   if (!state.busy) resetPending();
 };
+// 説明文の開閉状態を記憶
+for (const id of ["rarityNote", "notice"]) {
+  const el = $(id);
+  if (localStorage.getItem("fold:" + id) === "1") el.open = false;
+  el.addEventListener("toggle", () => localStorage.setItem("fold:" + id, el.open ? "0" : "1"));
+}
+
 $("sound").checked = state.sound;
 $("sound").onchange = (e) => {
   state.sound = e.target.checked;

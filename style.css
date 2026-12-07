@@ -113,7 +113,7 @@ footer { text-align: center; color: var(--muted); font-size: .75rem; padding: 16
 .r-R    { background: #6c8ebf; }
 .r-SR   { background: #9b6bdf; }
 .r-SSR  { background: linear-gradient(135deg, #f7c948, #e08e0b); }
-.r-UR   { background: linear-gradient(90deg, #ff4d6d, #ffd23f, #3bceac, #4cc9f0, #b388ff); }
+.r-UR, .r-LR { background: linear-gradient(90deg, #ff4d6d, #ffd23f, #3bceac, #4cc9f0, #b388ff); }
 /* レアリティ表示・注記はドパガキ演出ON のときだけ */
 body:not(.dopa) .rarity, body:not(.dopa) .dopa-only { display: none; }
 .rarity-note {
@@ -166,7 +166,7 @@ body.modal-open { overflow: hidden; }
   background: repeating-linear-gradient(45deg, #2d2a38 0 10px, #3a3648 10px 20px);
 }
 .dopa .ten-card.revealed[data-rarity="SSR"] { box-shadow: 0 0 0 3px #f7c948, 0 0 24px #f7c948; animation: flip .35s ease-out, glow 1.2s ease-in-out infinite alternate; }
-.dopa .ten-card.revealed[data-rarity="UR"] { box-shadow: 0 0 0 3px #ff4d6d, 0 0 30px #b388ff; animation: flip .35s ease-out, rainbow 1.5s linear infinite; }
+.dopa .ten-card.revealed[data-rarity="UR"], .dopa .ten-card.revealed[data-rarity="LR"] { box-shadow: 0 0 0 3px #ff4d6d, 0 0 30px #b388ff; animation: flip .35s ease-out, rainbow 1.5s linear infinite; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.9); } to { transform: none; } }
 @keyframes glow { to { box-shadow: 0 0 0 3px #ffe08a, 0 0 36px #f7c948; } }
 @keyframes rainbow { to { filter: hue-rotate(360deg); } }
@@ -185,7 +185,7 @@ body.modal-open { overflow: hidden; }
 .card.shake { animation: shake .4s ease-in-out; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px) rotate(-.5deg); } 40%, 80% { transform: translateX(6px) rotate(.5deg); } }
 .dopa .card[data-rarity="SSR"] { box-shadow: 0 0 0 3px #f7c948, 0 0 30px rgb(247 201 72 / .6); }
-.dopa .card[data-rarity="UR"]  { box-shadow: 0 0 0 3px #ff4d6d, 0 0 40px rgb(179 136 255 / .7); }
+.dopa .card[data-rarity="UR"], .dopa .card[data-rarity="LR"] { box-shadow: 0 0 0 3px #ff4d6d, 0 0 40px rgb(179 136 255 / .7); }
 .dopa .ten-btn { animation: rainbow 3s linear infinite; }
 
 .fx { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
@@ -201,7 +201,7 @@ body.modal-open { overflow: hidden; }
   animation: bigtext 1.1s ease-out forwards;
 }
 .fx-SSR { color: #ffd23f; }
-.fx-UR { color: #ff4d6d; animation: bigtext 1.1s ease-out forwards, rainbow .5s linear infinite; }
+.fx-UR, .fx-LR { color: #ff4d6d; animation: bigtext 1.1s ease-out forwards, rainbow .5s linear infinite; }
 .fx-FREE { color: #3bceac; font-size: clamp(2rem, 7vw, 3.5rem); }
 @keyframes bigtext {
   0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
@@ -253,8 +253,8 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
   mask-image: radial-gradient(circle, #000 0%, transparent 55%);
 }
 .summon[data-rarity="SSR"] .summon-rays { animation-duration: 2.5s; opacity: .8; }
-.summon[data-rarity="UR"] .summon-rays { animation-duration: 1.2s; opacity: .95; filter: saturate(2); }
-.summon[data-rarity="UR"] { animation: rainbow 1s linear infinite; }
+.summon[data-rarity="UR"] .summon-rays, .summon[data-rarity="LR"] .summon-rays { animation-duration: 1.2s; opacity: .95; filter: saturate(2); }
+.summon[data-rarity="UR"], .summon[data-rarity="LR"] { animation: rainbow 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .summon-orb {
   position: relative; width: min(42vmin, 260px); aspect-ratio: 1; border-radius: 50%;
@@ -272,7 +272,7 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
 }
 .summon-text.show { animation: bigtext 1s ease-out forwards; }
 .summon-text.t-SSR { color: #ffd23f; }
-.summon-text.t-UR { color: #ff3d7f; }
+.summon-text.t-UR, .summon-text.t-LR { color: #ff3d7f; }
 .summon-skip { position: absolute; bottom: 24px; margin: 0; color: rgb(255 255 255 / .6); font-size: .85rem; }
 .summon.flash::after { content: ""; position: absolute; inset: 0; background: #fff; animation: flash .3s ease-out reverse forwards; }
 
@@ -286,23 +286,23 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
   width: min(70vw, 340px); background: var(--card); border-radius: 16px; overflow: hidden;
   box-shadow: 0 0 0 4px #ffc61a, 0 0 80px #ffc61a;
 }
-.cutin[data-rarity="UR"] .ten-face { box-shadow: 0 0 0 4px #ff3d7f, 0 0 100px #b388ff; }
+.cutin[data-rarity="UR"] .ten-face, .cutin[data-rarity="LR"] .ten-face { box-shadow: 0 0 0 4px #ff3d7f, 0 0 100px #b388ff; }
 .cutin.show .ten-face { animation: cutinCard .5s cubic-bezier(.2, 1.6, .4, 1); }
 .cutin .ten-name { font-size: .95rem; }
 .cutin-label {
   margin: 0; font-size: clamp(2.4rem, 10vw, 5rem); font-weight: 900; color: #ffd23f;
   -webkit-text-stroke: 3px #000; paint-order: stroke fill;
 }
-.cutin[data-rarity="UR"] .cutin-label { color: #ff3d7f; animation: rainbow .5s linear infinite; }
+.cutin[data-rarity="UR"] .cutin-label, .cutin[data-rarity="LR"] .cutin-label { color: #ff3d7f; animation: rainbow .5s linear infinite; }
 .cutin.show .cutin-label { animation: stamp .4s cubic-bezier(.2, 2, .4, 1); }
-.cutin[data-rarity="UR"].show .cutin-label { animation: stamp .4s cubic-bezier(.2, 2, .4, 1), rainbow .5s linear infinite; }
+.cutin[data-rarity="UR"].show .cutin-label, .cutin[data-rarity="LR"].show .cutin-label { animation: stamp .4s cubic-bezier(.2, 2, .4, 1), rainbow .5s linear infinite; }
 @keyframes cutinCard { from { transform: translateX(-120vw) rotate(-20deg) scale(.6); } to { transform: none; } }
 
 /* 標準版の10連めくり（演出控えめ） */
 .ten-card.revealed { animation: flip .3s ease-out; }
 .dopa .ten-card.revealed[data-rarity="SR"] { box-shadow: 0 0 0 2px #b05cff, 0 0 14px #b05cff; }
 .modal.finale .modal-inner { animation: none; }
-.dopa .modal.finale .ten-card.revealed[data-rarity="UR"],
+.dopa .modal.finale .ten-card.revealed[data-rarity="UR"], .dopa .modal.finale .ten-card.revealed[data-rarity="LR"],
 .dopa .modal.finale .ten-card.revealed[data-rarity="SSR"] { transform: scale(1.04); z-index: 1; }
 
 /* ---------- 10連専用: カプセル演出 ---------- */
@@ -342,8 +342,8 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
 .capsules .capsule.tension { animation: rumble .08s linear infinite; filter: brightness(1.4) drop-shadow(0 0 12px #fff); }
 @keyframes capLit { from { transform: scale(1.5); filter: brightness(2.5); } to { transform: none; } }
 .capsule[data-rarity="SSR"] { filter: drop-shadow(0 0 14px #ffc61a); }
-.capsule[data-rarity="UR"] { filter: drop-shadow(0 0 18px #ff3d7f); }
-.capsule[data-rarity="UR"] .cap-top { animation: rainbow .6s linear infinite; }
+.capsule[data-rarity="UR"], .capsule[data-rarity="LR"] { filter: drop-shadow(0 0 18px #ff3d7f); }
+.capsule[data-rarity="UR"] .cap-top, .capsule[data-rarity="LR"] .cap-top { animation: rainbow .6s linear infinite; }
 .toggle.dopa-only[hidden] { display: none; }
 .capsules.landed.rumble .capsule { animation: rumble .1s linear infinite; }
 @keyframes rumble { 25% { transform: translate(-5px, 2px) rotate(-12deg); } 75% { transform: translate(5px, -2px) rotate(12deg); } }
@@ -353,7 +353,7 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
 }
 .capsules.open .cap-top { transform: translateY(-70%) rotate(-35deg); transition: transform .35s cubic-bezier(.2, 1.6, .4, 1); }
 .capsules.open .cap-beam { height: 100vh; opacity: .9; transition: height .5s ease-out, opacity .2s; }
-.capsules.open .capsule[data-rarity="SSR"] .cap-beam, .capsules.open .capsule[data-rarity="UR"] .cap-beam { width: 70%; }
+.capsules.open .capsule[data-rarity="SSR"] .cap-beam, .capsules.open .capsule[data-rarity="UR"] .cap-beam, .capsules.open .capsule[data-rarity="LR"] .cap-beam { width: 70%; }
 .caps-text {
   margin: 0; min-height: 1.2em; font-size: clamp(1.8rem, 7vw, 3.6rem); font-weight: 900; color: #fff; opacity: 0;
   -webkit-text-stroke: 3px #000; paint-order: stroke fill;
@@ -361,7 +361,7 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
 .caps-text.show { animation: stamp .4s cubic-bezier(.2, 2, .4, 1) forwards; opacity: 1; }
 .caps-text.t-SR { color: #d7a6ff; }
 .caps-text.t-SSR { color: #ffd23f; }
-.caps-text.t-UR { color: #ff3d7f; animation: stamp .4s cubic-bezier(.2, 2, .4, 1) forwards, rainbow .5s linear infinite; }
+.caps-text.t-UR, .caps-text.t-LR { color: #ff3d7f; animation: stamp .4s cubic-bezier(.2, 2, .4, 1) forwards, rainbow .5s linear infinite; }
 
 /* ---------- 単発専用: 魔法陣・集光・衝撃波・稲妻・砕け散り ---------- */
 .summon-circle { position: absolute; width: min(80vmin, 560px); aspect-ratio: 1; opacity: 0; transition: opacity .4s; }
@@ -429,7 +429,7 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
   animation: spin 10s linear infinite;
 }
 .dopa .aura[data-rarity="SSR"] { --aura: rgb(255 198 26 / .5); opacity: 1; }
-.dopa .aura[data-rarity="UR"] { --aura: rgb(255 61 127 / .5); opacity: 1; animation: rainbow 3s linear infinite; }
+.dopa .aura[data-rarity="UR"], .dopa .aura[data-rarity="LR"] { --aura: rgb(255 61 127 / .5); opacity: 1; animation: rainbow 3s linear infinite; }
 body:not(.dopa) .aura { display: none; }
 .card.flip-in { animation: flipIn .55s cubic-bezier(.2, 1.3, .4, 1); }
 @keyframes flipIn {
@@ -439,3 +439,37 @@ body:not(.dopa) .aura { display: none; }
 }
 .fx b.twinkle { position: absolute; font-weight: 400; text-shadow: 0 0 8px currentColor; animation: twinkle 1.2s ease-in-out both; }
 @keyframes twinkle { 0%, 100% { transform: scale(0) rotate(0); opacity: 0; } 40% { transform: scale(1.2) rotate(90deg); opacity: 1; } 70% { transform: scale(.8) rotate(160deg); opacity: .8; } }
+
+/* ---------- LR（¥10,000〜）専用 ---------- */
+.r-LR {
+  background: linear-gradient(#1a1406, #000) padding-box,
+    linear-gradient(90deg, #ff4d6d, #ffd23f, #3bceac, #4cc9f0, #b388ff) border-box;
+  border: 2px solid transparent; color: #ffe27a; text-shadow: 0 0 6px #ffd23f;
+}
+.dopa .card[data-rarity="LR"] { box-shadow: 0 0 0 4px #ffd23f, 0 0 0 8px #ff3d7f, 0 0 60px #fff2b3; }
+.dopa .aura[data-rarity="LR"] { --aura: rgb(255 242 179 / .7); }
+.fx-LR { color: #ffe27a; font-size: clamp(2.4rem, 9vw, 5rem); }
+.summon-text.t-LR, .caps-text.t-LR, .cutin[data-rarity="LR"] .cutin-label { color: #ffe27a; }
+.summon[data-rarity="LR"] .summon-orb { box-shadow: 0 0 60px #fff, 0 0 160px #ffd23f, 0 0 260px #ff3d7f, inset 0 0 40px #fff; }
+.summon.blackout { background: #000 !important; }
+.summon.blackout .summon-rays, .summon.blackout .summon-circle { opacity: 0; transition: opacity .2s; }
+.summon.blackout .summon-orb { animation: crack .06s linear infinite; filter: brightness(2) saturate(0); }
+.capsule[data-rarity="LR"] { filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 24px #ffd23f); transform: scale(1.12); }
+.capsule[data-rarity="LR"] .cap-bottom { background: linear-gradient(#3a2a08, #000); border-top-color: #ffd23f; }
+.cutin[data-rarity="LR"] .ten-face { box-shadow: 0 0 0 4px #ffd23f, 0 0 0 8px #ff3d7f, 0 0 140px #fff2b3; }
+.dopa .ten-card.revealed[data-rarity="LR"] { box-shadow: 0 0 0 3px #ffd23f, 0 0 0 6px #ff3d7f, 0 0 36px #fff2b3; }
+
+/* ---------- 説明文の開閉 ---------- */
+.collapsible > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; user-select: none; }
+.collapsible > summary::-webkit-details-marker { display: none; }
+.collapsible:not([open]) > summary { margin-bottom: 0; }
+.fold-btn {
+  margin-left: auto; flex-shrink: 0; padding: 3px 12px; border-radius: 999px; font-size: .78rem; font-weight: 700;
+  background: rgb(0 0 0 / .08); color: inherit; white-space: nowrap;
+}
+.fold-btn::after { content: "▲ 閉じる"; }
+.collapsible:not([open]) .fold-btn::after { content: "▼ 開く"; }
+.rarity-note .fold-btn { background: #e02424; color: #fff; }
+.notice-head { font-weight: 700; color: var(--fg); }
+.notice[open] .notice-head { margin-bottom: 6px; }
+.notice:not([open]) { padding-top: 8px; padding-bottom: 8px; }
