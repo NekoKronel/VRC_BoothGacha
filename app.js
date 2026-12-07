@@ -13,15 +13,17 @@ const state = {
   queue: [],         // これから出す商品（シャッフル済み）
   history: [],       // 表示した商品
   index: -1,         // history 上の現在位置
+  pending: true,     // true = まだ引いていない（「引く」待ち）
+  busy: false,       // 演出中
 };
 
-// ---------- レアリティ（価格ベースのお遊び） ----------
+// ---------- レアリティ（価格ベースの演出用） ----------
 const RARITIES = [
-  { id: "FREE", min: 0, max: 0, rank: 0 },
-  { id: "R", min: 1, max: 999, rank: 1 },
-  { id: "SR", min: 1000, max: 2999, rank: 2 },
-  { id: "SSR", min: 3000, max: 5999, rank: 3 },
-  { id: "UR", min: 6000, max: Infinity, rank: 4 },
+  { id: "FREE", min: 0, max: 0, rank: 0, color: "#2bb673" },
+  { id: "R", min: 1, max: 999, rank: 1, color: "#4c8dff" },
+  { id: "SR", min: 1000, max: 2999, rank: 2, color: "#b05cff" },
+  { id: "SSR", min: 3000, max: 5999, rank: 3, color: "#ffc61a" },
+  { id: "UR", min: 6000, max: Infinity, rank: 4, color: "#ff3d7f" },
 ];
 function rarityOf(it) {
   if (it.price == null) return RARITIES[1];
@@ -41,6 +43,8 @@ async function load() {
   } catch (e) {
     console.error(e);
   }
+  const ids = new Set(Object.values(state.data).flat().map((it) => it.id));
+  $("totalCount").textContent = ids.size.toLocaleString();
 }
 
 function pool(genre = state.genre) {
@@ -82,43 +86,128 @@ function pushHistory(it) {
 }
 
 // ---------- 操作 ----------
-function next() {
-  if (state.index < state.history.length - 1) {
+async function next() {
+  if (state.busy) return skip();
+  if (!state.pending && state.index < state.history.length - 1) {
     state.index++;
     render();
-  } else {
-    const it = takeNext();
-    if (!it) return render();
-    pushHistory(it);
+    return;
+  }
+  const it = takeNext();
+  if (!it) return render();
+  state.pending = false;
+  pushHistory(it);
+  if (state.dopa) {
+    state.busy = true;
+    preloadImg(it.thumb);
+    await summon(rarityOf(it).rank);
+    state.busy = false;
     render();
-    if (state.dopa) celebrate(rarityOf(it));
+    celebrate(rarityOf(it));
+  } else {
+    render();
   }
   preload();
 }
 
 function prev() {
-  if (state.index > 0) {
+  if (state.busy) return;
+  if (state.pending) {
+    if (state.index < 0) return;
+    state.pending = false;
+  } else if (state.index > 0) {
     state.index--;
-    render();
-  }
+  } else return;
+  render();
 }
 
-function resetAndNext() {
-  // 戻る履歴は残したまま、新しい条件の商品を履歴の末尾に積む
-  state.history = state.history.slice(0, state.index + 1);
+// 条件を変えたら商品は出さず「引く」待ちにする
+function resetPending() {
+  state.pending = true;
   refillQueue();
   renderGenres();
-  next();
+  render();
+  preload();
 }
 
 function setGenre(id) {
+  if (state.busy) return;
   state.genre = id;
   localStorage.setItem("genre", id);
-  resetAndNext();
+  resetPending();
+}
+
+// ---------- 演出のスキップ ----------
+let skipRequested = false;
+let wakeSkip = null;
+function skip() {
+  skipRequested = true;
+  wakeSkip?.();
+}
+// スキップ可能な待機
+function wait(ms) {
+  if (skipRequested) return Promise.resolve();
+  return new Promise((r) => {
+    const t = setTimeout(done, ms);
+    function done() { clearTimeout(t); wakeSkip = null; r(); }
+    wakeSkip = done;
+  });
+}
+
+// ---------- ドパガキ演出: 召喚（昇格演出） ----------
+async function summon(rank) {
+  skipRequested = false;
+  const ov = $("summon");
+  const orb = ov.querySelector(".summon-orb");
+  const text = ov.querySelector(".summon-text");
+  ov.hidden = false;
+  ov.className = "summon";
+  text.textContent = "";
+  text.className = "summon-text";
+  void ov.offsetWidth;
+  ov.classList.add("active");
+
+  // 色が R → SR → SSR → UR と昇格していく。低レアから始まることもある
+  const top = Math.max(rank, 1);
+  const start = Math.min(top, 1 + Math.floor(Math.random() * 2));
+  const stages = [];
+  for (let r = start; r <= top; r++) stages.push(r);
+  if (rank === 0) stages.splice(0, stages.length, 0);
+
+  for (let i = 0; i < stages.length; i++) {
+    const r = RARITIES[stages[i]];
+    ov.style.setProperty("--c", r.color);
+    ov.dataset.rarity = r.id;
+    orb.classList.remove("pop");
+    void orb.offsetWidth;
+    orb.classList.add("pop");
+    beep(r.rank, i === 0);
+    if (i > 0) {
+      text.textContent = r.rank >= 4 ? "超激アツ!!!" : r.rank >= 3 ? "激アツ!!" : "昇格!";
+      text.className = "summon-text";
+      void text.offsetWidth;
+      text.className = `summon-text show t-${r.id}`;
+      shakeScreen(r.rank >= 4 ? 2 : 1);
+      burst(null, r.rank >= 3 ? 50 : 20, [r.color, "#fff"]);
+    }
+    await wait(i === 0 ? 450 : 520);
+  }
+  if (rank >= 3) {
+    text.textContent = rank >= 4 ? "！？！？" : "！？";
+    text.className = "summon-text";
+    void text.offsetWidth;
+    text.className = `summon-text show t-${RARITIES[rank].id}`;
+    await wait(rank >= 4 ? 650 : 400);
+  }
+  ov.classList.add("flash");
+  await wait(140);
+  ov.hidden = true;
+  ov.className = "summon";
+  skipRequested = false;
 }
 
 // ---------- 10連 ----------
-let tenTimers = [];
+let tenRun = 0;
 
 function drawTen() {
   const items = [];
@@ -136,175 +225,241 @@ function drawTen() {
   return items;
 }
 
-function openTen() {
-  const items = drawTen();
-  if (!items.length) return;
-  items.forEach(pushHistory);
-  render();
-
-  const grid = $("tenGrid");
-  grid.innerHTML = "";
-  tenTimers.forEach(clearTimeout);
-  tenTimers = [];
-
-  const cards = items.map((it) => {
-    const r = rarityOf(it);
-    const a = document.createElement("a");
-    a.className = "ten-card";
-    a.dataset.rarity = r.id;
-    a.href = itemUrl(it);
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.innerHTML = `
-      <div class="ten-face">
-        <div class="ten-thumb"><img alt="" referrerpolicy="no-referrer"><span class="rarity r-${r.id}">${r.id}</span></div>
-        <p class="ten-name"></p>
-        <p class="ten-price">${priceText(it)}</p>
-      </div>
-      <div class="ten-back"><span>?</span></div>`;
-    a.querySelector("img").src = it.thumb;
-    a.querySelector(".ten-name").textContent = it.name;
-    a.title = it.name;
-    grid.appendChild(a);
-    return { el: a, r };
-  });
-
-  applyDopaVisibility();
-  $("tenModal").hidden = false;
-  document.body.classList.add("modal-open");
-
-  if (!state.dopa) {
-    cards.forEach((c) => c.el.classList.add("revealed"));
-    $("tenSkip").hidden = true;
-    return;
-  }
-
-  // ドパガキ演出: 1枚ずつめくる。高レア前は少しタメる
-  $("tenSkip").hidden = false;
-  cards.forEach((c) => c.el.classList.add("hidden-card"));
-  const best = cards.reduce((m, c) => Math.max(m, c.r.rank), 0);
-  if (best >= 3) {
-    $("tenModal").classList.add(best >= 4 ? "aura-ur" : "aura-ssr");
-    flashText(best >= 4 ? "虹演出!!" : "金演出!", best >= 4 ? "UR" : "SSR");
-  }
-  let t = best >= 3 ? 700 : 250;
-  cards.forEach((c, i) => {
-    tenTimers.push(setTimeout(() => revealCard(c), t));
-    t += c.r.rank >= 3 ? 520 : 170;
-    if (i === cards.length - 1) tenTimers.push(setTimeout(() => ($("tenSkip").hidden = true), t));
-  });
+function makeTenCard(it) {
+  const r = rarityOf(it);
+  const a = document.createElement("a");
+  a.className = "ten-card hidden-card";
+  a.dataset.rarity = r.id;
+  a.href = itemUrl(it);
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.innerHTML = `
+    <div class="ten-face">
+      <div class="ten-thumb"><img alt="" referrerpolicy="no-referrer"><span class="rarity r-${r.id}">${r.id}</span></div>
+      <p class="ten-name"></p>
+      <p class="ten-price">${priceText(it)}</p>
+    </div>
+    <div class="ten-back"><span>?</span></div>`;
+  a.querySelector("img").src = it.thumb;
+  a.querySelector(".ten-name").textContent = it.name;
+  a.title = it.name;
+  return { el: a, r, it };
 }
 
-function revealCard(c) {
+async function openTen() {
+  if (state.busy) return;
+  const items = drawTen();
+  if (!items.length) return;
+  const run = ++tenRun;
+  state.busy = true;
+  skipRequested = false;
+  state.pending = false;
+  items.forEach(pushHistory);
+  items.forEach((it) => preloadImg(it.thumb));
+  render();
+
+  const modal = $("tenModal");
+  const grid = $("tenGrid");
+  grid.innerHTML = "";
+  modal.classList.remove("aura-ssr", "aura-ur", "finale");
+  const cards = items.map(makeTenCard);
+  cards.forEach((c) => grid.appendChild(c.el));
+  const best = cards.reduce((m, c) => Math.max(m, c.r.rank), 0);
+
+  if (state.dopa) await summon(best);
+  if (run !== tenRun) return;
+
+  applyDopaVisibility();
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  $("tenSkip").hidden = false;
+
+  if (state.dopa && best >= 3) modal.classList.add(best >= 4 ? "aura-ur" : "aura-ssr");
+  await wait(state.dopa ? 300 : 120);
+
+  for (const c of cards) {
+    if (run !== tenRun) return;
+    if (skipRequested) break;
+    if (state.dopa && c.r.rank >= 3) await cutin(c);
+    revealCard(c);
+    await wait(state.dopa ? (c.r.rank >= 3 ? 350 : 220) : 110);
+  }
+  if (run !== tenRun) return;
+  cards.forEach((c) => revealCard(c, true));
+  $("tenSkip").hidden = true;
+  if (state.dopa) {
+    modal.classList.add("finale");
+    if (best >= 3) { confettiRain(best >= 4 ? 160 : 90); fanfare(best); }
+  }
+  state.busy = false;
+  skipRequested = false;
+}
+
+function revealCard(c, silent = false) {
   if (c.el.classList.contains("revealed")) return;
   c.el.classList.remove("hidden-card");
   c.el.classList.add("revealed");
-  if (c.r.rank >= 3) {
-    burst(c.el.getBoundingClientRect(), c.r.rank >= 4 ? 70 : 40);
-    beep(c.r.rank);
-  } else {
-    beep(c.r.rank, true);
-  }
+  if (!state.dopa || silent) return;
+  const rect = c.el.getBoundingClientRect();
+  burst(rect, [6, 10, 18, 50, 80][c.r.rank], [c.r.color, "#fff"]);
+  beep(c.r.rank, c.r.rank < 3);
+  if (c.r.rank >= 3) shakeScreen(c.r.rank >= 4 ? 2 : 1);
 }
 
-function skipTen() {
-  tenTimers.forEach(clearTimeout);
-  tenTimers = [];
-  [...$("tenGrid").children].forEach((el) => {
-    el.classList.remove("hidden-card");
-    el.classList.add("revealed");
-  });
-  $("tenSkip").hidden = true;
+// SSR 以上: 画面中央にカットイン
+async function cutin(c) {
+  const el = $("cutin");
+  el.innerHTML = "";
+  el.dataset.rarity = c.r.id;
+  const card = c.el.querySelector(".ten-face").cloneNode(true);
+  const label = document.createElement("p");
+  label.className = "cutin-label";
+  label.textContent = c.r.rank >= 4 ? "UR降臨!!!" : "SSR!!";
+  el.append(label, card);
+  el.hidden = false;
+  el.classList.remove("show");
+  void el.offsetWidth;
+  el.classList.add("show");
+  beep(c.r.rank);
+  burst(null, c.r.rank >= 4 ? 120 : 70);
+  shakeScreen(2);
+  await wait(c.r.rank >= 4 ? 1100 : 800);
+  el.hidden = true;
 }
 
 function closeTen() {
-  tenTimers.forEach(clearTimeout);
-  tenTimers = [];
+  tenRun++;
+  skipRequested = false;
+  wakeSkip?.();
+  state.busy = false;
+  $("summon").hidden = true;
+  $("cutin").hidden = true;
   $("tenModal").hidden = true;
-  $("tenModal").classList.remove("aura-ssr", "aura-ur");
+  $("tenModal").classList.remove("aura-ssr", "aura-ur", "finale");
   document.body.classList.remove("modal-open");
+  render();
   preload();
 }
 
-// ---------- ドパガキ演出 ----------
+// ---------- ドパガキ演出: 効果 ----------
 let audio;
+function tone(freq, when, dur, type = "triangle", vol = 0.06) {
+  audio ||= new (window.AudioContext || window.webkitAudioContext)();
+  const o = audio.createOscillator();
+  const g = audio.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  const t0 = audio.currentTime + when;
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.02);
+}
 function beep(rank, quiet = false) {
   try {
-    audio ||= new (window.AudioContext || window.webkitAudioContext)();
     const notes = [523, 587, 659, 784, 988];
     const seq = rank >= 3 ? [0, 2, 4].map((n) => notes[n] * (rank >= 4 ? 2 : 1)) : [notes[rank]];
-    seq.forEach((f, i) => {
-      const o = audio.createOscillator();
-      const g = audio.createGain();
-      o.type = rank >= 3 ? "square" : "triangle";
-      o.frequency.value = f;
-      const t0 = audio.currentTime + i * 0.07;
-      g.gain.setValueAtTime(quiet ? 0.03 : 0.06, t0);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
-      o.connect(g).connect(audio.destination);
-      o.start(t0);
-      o.stop(t0 + 0.2);
-    });
+    seq.forEach((f, i) => tone(f, i * 0.07, 0.18, rank >= 3 ? "square" : "triangle", quiet ? 0.03 : 0.06));
+  } catch {}
+}
+function fanfare(rank) {
+  try {
+    const base = rank >= 4 ? 784 : 523;
+    [0, 4, 7, 12, 7, 12, 16].forEach((st, i) =>
+      tone(base * 2 ** (st / 12), i * 0.09, i === 6 ? 0.6 : 0.15, "square", 0.05));
   } catch {}
 }
 
 const COLORS = ["#ff4d6d", "#ffd23f", "#3bceac", "#4cc9f0", "#b388ff", "#ff9f1c", "#fff"];
-function burst(rect, n = 50) {
+function burst(rect, n = 50, colors = COLORS) {
   const fx = $("fx");
   const cx = rect ? rect.left + rect.width / 2 : innerWidth / 2;
-  const cy = rect ? rect.top + rect.height / 2 : innerHeight / 3;
+  const cy = rect ? rect.top + rect.height / 2 : innerHeight / 2;
   for (let i = 0; i < n; i++) {
     const p = document.createElement("i");
     const ang = Math.random() * Math.PI * 2;
-    const dist = 80 + Math.random() * 260;
+    const dist = 80 + Math.random() * (rect ? 200 : 420);
     p.style.left = cx + "px";
     p.style.top = cy + "px";
-    p.style.background = COLORS[i % COLORS.length];
+    p.style.background = colors[i % colors.length];
     p.style.setProperty("--dx", Math.cos(ang) * dist + "px");
     p.style.setProperty("--dy", Math.sin(ang) * dist + 120 + "px");
     p.style.setProperty("--rot", Math.random() * 720 + "deg");
-    p.style.animationDuration = 700 + Math.random() * 600 + "ms";
+    p.style.animationDuration = 700 + Math.random() * 700 + "ms";
     fx.appendChild(p);
-    setTimeout(() => p.remove(), 1400);
+    setTimeout(() => p.remove(), 1500);
   }
 }
-
+function confettiRain(n = 120) {
+  const fx = $("fx");
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("i");
+    p.className = "rain";
+    p.style.left = Math.random() * innerWidth + "px";
+    p.style.background = COLORS[i % COLORS.length];
+    p.style.setProperty("--rot", Math.random() * 1080 + "deg");
+    p.style.setProperty("--sway", (Math.random() - 0.5) * 160 + "px");
+    p.style.animationDelay = Math.random() * 900 + "ms";
+    p.style.animationDuration = 1600 + Math.random() * 1200 + "ms";
+    fx.appendChild(p);
+    setTimeout(() => p.remove(), 3800);
+  }
+}
 function flashText(text, cls) {
   const el = document.createElement("div");
   el.className = `fx-text fx-${cls}`;
   el.textContent = text;
   $("fx").appendChild(el);
-  setTimeout(() => el.remove(), 1100);
+  setTimeout(() => el.remove(), 1300);
+}
+function screenFlash(color = "#fff") {
+  const el = document.createElement("div");
+  el.className = "fx-flash";
+  el.style.background = color;
+  $("fx").appendChild(el);
+  setTimeout(() => el.remove(), 500);
+}
+function shakeScreen(level = 1) {
+  document.body.classList.remove("shake1", "shake2");
+  void document.body.offsetWidth;
+  document.body.classList.add(`shake${level}`);
+  setTimeout(() => document.body.classList.remove(`shake${level}`), 500);
 }
 
 function celebrate(r) {
   const card = $("card");
-  card.classList.remove("dopa-hit", "shake");
+  card.classList.remove("dopa-hit");
   void card.offsetWidth;
   card.classList.add("dopa-hit");
-  beep(r.rank, r.rank < 3);
+  screenFlash(r.rank >= 3 ? r.color : "#fff");
+  const rect = $("thumb").getBoundingClientRect();
+  burst(rect, [25, 20, 35, 80, 140][r.rank], r.rank >= 3 ? COLORS : [r.color, "#fff", "#ffd23f"]);
   if (r.rank >= 3) {
-    card.classList.add("shake");
-    burst($("thumb").getBoundingClientRect(), r.rank >= 4 ? 90 : 50);
+    shakeScreen(2);
+    fanfare(r.rank);
+    confettiRain(r.rank >= 4 ? 140 : 70);
     flashText(r.rank >= 4 ? "UR確定!!!" : "SSR!!", r.id);
+  } else if (r.rank === 2) {
+    flashText("SR!", "SR");
   } else if (r.id === "FREE") {
     flashText("タダ!!", "FREE");
   }
 }
 
 // ---------- 描画 ----------
-// CSS が古いままキャッシュされていても確実に隠れるよう、JS 側でも hidden を切り替える
-function applyDopaVisibility() {
-  document.body.classList.toggle("dopa", state.dopa);
-  document.querySelectorAll(".dopa-only, .rarity").forEach((el) => (el.hidden = !state.dopa));
-}
-
 function itemUrl(it) {
   return `https://booth.pm/ja/items/${it.id}`;
 }
 
 function priceText(it) {
   return it.price == null ? "" : it.price === 0 ? "無料" : `¥${it.price.toLocaleString()}〜`;
+}
+
+// CSS が古いままキャッシュされていても確実に隠れるよう、JS 側でも hidden を切り替える
+function applyDopaVisibility() {
+  document.body.classList.toggle("dopa", state.dopa);
+  document.querySelectorAll(".dopa-only, .rarity").forEach((el) => (el.hidden = !state.dopa));
 }
 
 function renderGenres() {
@@ -323,28 +478,45 @@ function renderGenres() {
   }
 }
 
+function clearCard() {
+  $("rarity").textContent = "";
+  $("rarity").className = "rarity";
+  $("thumb").removeAttribute("src");
+  $("open").removeAttribute("href");
+  $("thumbLink").removeAttribute("href");
+  $("card").dataset.rarity = "";
+}
+
 function render() {
-  const it = state.history[state.index];
   const card = $("card");
-  applyDopaVisibility();
-  if (!it) {
-    $("name").textContent = state.freeOnly ? "この条件の無料商品がありません" : "商品データがありません";
-    $("shop").textContent = state.freeOnly ? "「無料のみ」を外すか、別の項目を選んでください" : "data/items.json を生成してください（README 参照）";
+  const count = pool().length;
+  const g = state.genre === "all" ? ALL : GENRES.find((g) => g.id === state.genre);
+  $("next").disabled = $("ten").disabled = count === 0;
+  $("next").textContent = state.pending || state.index >= state.history.length - 1 ? "🎲 引く" : "次へ →";
+
+  if (state.pending || !state.history[state.index]) {
+    clearCard();
+    card.classList.add("placeholder");
+    $("genreTag").textContent = g ? `${g.emoji} ${g.label}${state.freeOnly ? "（無料のみ）" : ""}` : "";
+    if (count === 0) {
+      $("name").textContent = state.freeOnly ? "この条件の無料商品がありません" : "商品データがありません";
+      $("shop").textContent = state.freeOnly ? "「無料のみ」を外すか、別の項目を選んでください" : "data/items.json を生成してください（README 参照）";
+    } else {
+      $("name").textContent = "「🎲 引く」か「🎰 10連ガチャ」を押してね";
+      $("shop").textContent = `${count.toLocaleString()} 件の中からランダムに選びます`;
+    }
     $("price").textContent = "";
-    $("genreTag").textContent = "";
-    $("rarity").textContent = "";
-    $("rarity").className = "rarity";
-    $("thumb").removeAttribute("src");
-    $("open").removeAttribute("href");
-    $("thumbLink").removeAttribute("href");
-    $("counter").textContent = "";
-    $("prev").disabled = $("next").disabled = $("ten").disabled = true;
+    $("counter").textContent = state.history.length ? `– / ${state.history.length}` : "";
+    $("prev").disabled = state.index < 0;
+    applyDopaVisibility();
     return;
   }
+
+  const it = state.history[state.index];
   const url = itemUrl(it);
-  const g = GENRES.find((g) => g.id === it.genre);
+  const ig = GENRES.find((g) => g.id === it.genre);
   const r = rarityOf(it);
-  card.classList.remove("enter");
+  card.classList.remove("placeholder", "enter");
   void card.offsetWidth; // アニメーションを再生し直す
   card.classList.add("enter");
   card.dataset.rarity = r.id;
@@ -354,7 +526,7 @@ function render() {
     img.onload = img.onerror = () => img.classList.remove("loading");
     img.src = it.thumb;
   }
-  $("thumb").alt = it.name;
+  img.alt = it.name;
   $("thumbLink").href = url;
   $("open").href = url;
   $("name").textContent = it.name;
@@ -362,40 +534,43 @@ function render() {
   $("price").textContent = priceText(it);
   $("rarity").textContent = r.id;
   $("rarity").className = `rarity r-${r.id}`;
-  $("genreTag").textContent = g ? `${g.emoji} ${g.label}` : "";
+  $("genreTag").textContent = ig ? `${ig.emoji} ${ig.label}` : "";
   $("counter").textContent = `${state.index + 1} / ${state.history.length}`;
   $("prev").disabled = state.index <= 0;
-  $("next").disabled = $("ten").disabled = false;
+  applyDopaVisibility();
 }
 
 // ---------- 入力 ----------
 $("next").onclick = next;
 $("prev").onclick = prev;
 $("ten").onclick = openTen;
-$("tenAgain").onclick = openTen;
-$("tenSkip").onclick = skipTen;
+$("tenAgain").onclick = () => { if (state.busy) skip(); else openTen(); };
+$("tenSkip").onclick = skip;
 $("tenClose").onclick = closeTen;
 $("tenModal").addEventListener("click", (e) => { if (e.target === $("tenModal")) closeTen(); });
+$("summon").addEventListener("click", skip);
+$("cutin").addEventListener("click", skip);
 
 $("freeOnly").checked = state.freeOnly;
 $("freeOnly").onchange = (e) => {
   state.freeOnly = e.target.checked;
   localStorage.setItem("freeOnly", state.freeOnly ? "1" : "0");
-  resetAndNext();
+  if (!state.busy) resetPending();
 };
 $("dopa").checked = state.dopa;
 $("dopa").onchange = (e) => {
   state.dopa = e.target.checked;
   localStorage.setItem("dopa", state.dopa ? "1" : "0");
   applyDopaVisibility();
-  if (state.dopa) { beep(4); burst(null, 40); }
+  if (state.dopa) { beep(4); burst(null, 60); }
 };
 
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (state.busy && [" ", "Enter", "ArrowRight"].includes(e.key)) { e.preventDefault(); return skip(); }
   if (!$("tenModal").hidden) {
     if (e.key === "Escape") closeTen();
-    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("tenSkip").hidden ? closeTen() : skipTen(); }
+    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); closeTen(); }
     else if (e.key === "t" || e.key === "T") openTen();
     return;
   }
@@ -403,7 +578,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
   else if (e.key === "t" || e.key === "T") openTen();
   else if (e.key === "Enter" && !e.target.closest("button, a")) {
-    const it = state.history[state.index];
+    const it = !state.pending && state.history[state.index];
     if (it) window.open(itemUrl(it), "_blank", "noopener");
   }
 });
@@ -420,6 +595,4 @@ $("card").addEventListener("touchend", (e) => {
 // ---------- 起動 ----------
 await load();
 if (state.genre !== "all" && !GENRE_IDS.has(state.genre)) state.genre = "all";
-renderGenres();
-refillQueue();
-next();
+resetPending();

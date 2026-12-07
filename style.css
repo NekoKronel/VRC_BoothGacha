@@ -153,7 +153,6 @@ body.modal-open { overflow: hidden; }
   display: grid; place-items: center; position: absolute; inset: 0; font-size: 2.4rem; font-weight: 900; color: #fff;
   background: repeating-linear-gradient(45deg, #2d2a38 0 10px, #3a3648 10px 20px);
 }
-.dopa .ten-card.revealed { animation: flip .35s ease-out; }
 .dopa .ten-card.revealed[data-rarity="SSR"] { box-shadow: 0 0 0 3px #f7c948, 0 0 24px #f7c948; animation: flip .35s ease-out, glow 1.2s ease-in-out infinite alternate; }
 .dopa .ten-card.revealed[data-rarity="UR"] { box-shadow: 0 0 0 3px #ff4d6d, 0 0 30px #b388ff; animation: flip .35s ease-out, rainbow 1.5s linear infinite; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.9); } to { transform: none; } }
@@ -199,3 +198,97 @@ body.modal-open { overflow: hidden; }
   80% { opacity: 1; }
   100% { transform: translate(-50%, -60%) scale(1); opacity: 0; }
 }
+
+/* ---------- 未抽選（カテゴリ選択のみ）の状態 ---------- */
+.card.placeholder .thumb {
+  display: grid; place-items: center;
+  background: repeating-linear-gradient(45deg, var(--chip) 0 14px, transparent 14px 28px), var(--card);
+  border: 2px dashed var(--muted);
+}
+.card.placeholder .thumb::before { content: "?"; font-size: 5rem; font-weight: 900; color: var(--muted); }
+.card.placeholder .thumb img, .card.placeholder .open-btn { display: none; }
+.card.placeholder h2 { font-size: 1.05rem; }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 6px; }
+
+/* ---------- 画面の揺れ・フラッシュ ---------- */
+body.shake1 main, body.shake1 .modal-inner { animation: shake .3s ease-in-out; }
+body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out; }
+@keyframes shake2 {
+  10%, 50%, 90% { transform: translate(-10px, 4px) rotate(-1deg); }
+  30%, 70% { transform: translate(10px, -4px) rotate(1deg); }
+}
+.fx-flash { position: absolute; inset: 0; animation: flash .45s ease-out forwards; mix-blend-mode: screen; }
+.fx i.rain { top: -20px; animation-name: rain; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes rain {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; }
+  to { transform: translate(var(--sway), 110vh) rotate(var(--rot)); opacity: .8; }
+}
+.fx-SR { color: #d7a6ff; font-size: clamp(2rem, 8vw, 4rem); }
+
+/* ---------- 召喚（昇格）演出 ---------- */
+.summon {
+  --c: #4c8dff;
+  position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--c) 35%, #000) 0%, #05040a 70%);
+  transition: background .3s; cursor: pointer;
+}
+.summon[hidden] { display: none; }
+.summon-rays {
+  position: absolute; width: 220vmax; height: 220vmax;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 55%, transparent) 0 6deg, transparent 6deg 18deg);
+  animation: spin 6s linear infinite; opacity: .55;
+  mask-image: radial-gradient(circle, #000 0%, transparent 55%);
+}
+.summon[data-rarity="SSR"] .summon-rays { animation-duration: 2.5s; opacity: .8; }
+.summon[data-rarity="UR"] .summon-rays { animation-duration: 1.2s; opacity: .95; filter: saturate(2); }
+.summon[data-rarity="UR"] { animation: rainbow 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.summon-orb {
+  position: relative; width: min(42vmin, 260px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, var(--c) 35%, color-mix(in srgb, var(--c) 40%, #000) 100%);
+  box-shadow: 0 0 40px var(--c), 0 0 120px var(--c), inset 0 0 40px rgb(255 255 255 / .5);
+  animation: orbIdle .6s ease-in-out infinite alternate;
+}
+.summon-orb.pop { animation: orbPop .45s cubic-bezier(.2, 1.8, .4, 1), orbIdle .6s .45s ease-in-out infinite alternate; }
+@keyframes orbIdle { from { transform: scale(1); } to { transform: scale(1.06); } }
+@keyframes orbPop { 0% { transform: scale(.5); filter: brightness(3); } 100% { transform: scale(1); filter: none; } }
+.summon-text {
+  position: absolute; top: 18%; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap;
+  font-size: clamp(2.2rem, 9vw, 5rem); font-weight: 900; color: #fff; opacity: 0;
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 0 0 30px var(--c);
+}
+.summon-text.show { animation: bigtext 1s ease-out forwards; }
+.summon-text.t-SSR { color: #ffd23f; }
+.summon-text.t-UR { color: #ff3d7f; }
+.summon-skip { position: absolute; bottom: 24px; margin: 0; color: rgb(255 255 255 / .6); font-size: .85rem; }
+.summon.flash::after { content: ""; position: absolute; inset: 0; background: #fff; animation: flash .3s ease-out reverse forwards; }
+
+/* ---------- 10連: SSR以上カットイン ---------- */
+.cutin {
+  position: fixed; inset: 0; z-index: 16; display: grid; place-items: center; align-content: center; gap: 12px;
+  background: rgb(0 0 0 / .75); cursor: pointer;
+}
+.cutin[hidden] { display: none; }
+.cutin .ten-face {
+  width: min(70vw, 340px); background: var(--card); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 0 0 4px #ffc61a, 0 0 80px #ffc61a;
+}
+.cutin[data-rarity="UR"] .ten-face { box-shadow: 0 0 0 4px #ff3d7f, 0 0 100px #b388ff; }
+.cutin.show .ten-face { animation: cutinCard .5s cubic-bezier(.2, 1.6, .4, 1); }
+.cutin .ten-name { font-size: .95rem; }
+.cutin-label {
+  margin: 0; font-size: clamp(2.4rem, 10vw, 5rem); font-weight: 900; color: #ffd23f;
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill;
+}
+.cutin[data-rarity="UR"] .cutin-label { color: #ff3d7f; animation: rainbow .5s linear infinite; }
+.cutin.show .cutin-label { animation: stamp .4s cubic-bezier(.2, 2, .4, 1); }
+.cutin[data-rarity="UR"].show .cutin-label { animation: stamp .4s cubic-bezier(.2, 2, .4, 1), rainbow .5s linear infinite; }
+@keyframes cutinCard { from { transform: translateX(-120vw) rotate(-20deg) scale(.6); } to { transform: none; } }
+
+/* 標準版の10連めくり（演出控えめ） */
+.ten-card.revealed { animation: flip .3s ease-out; }
+.dopa .ten-card.revealed[data-rarity="SR"] { box-shadow: 0 0 0 2px #b05cff, 0 0 14px #b05cff; }
+.modal.finale .modal-inner { animation: none; }
+.dopa .modal.finale .ten-card.revealed[data-rarity="UR"],
+.dopa .modal.finale .ten-card.revealed[data-rarity="SSR"] { transform: scale(1.04); z-index: 1; }
