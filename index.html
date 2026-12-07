@@ -16,7 +16,18 @@
       <label class="toggle"><input type="checkbox" id="dopa"><span class="switch"></span>ドパガキ向け演出</label>
       <label class="toggle dopa-only"><input type="checkbox" id="sound"><span class="switch"></span>🔊 効果音</label>
     </div>
-    <p class="rarity-note dopa-only">※ レアリティ表示は<strong>価格だけで機械的に決めた演出用のもの</strong>で、商品の品質・人気・評価・作者さまとは一切関係ありません。<br>FREE＝無料 ／ R＝〜¥999 ／ SR＝¥1,000〜¥2,999 ／ SSR＝¥3,000〜¥5,999 ／ UR＝¥6,000〜（価格は一覧に表示される最低価格）</p>
+    <div class="rarity-note dopa-only" role="note">
+      <p class="rn-head">⚠️ 必ずお読みください：レアリティと価格について</p>
+      <p>レアリティ（FREE／R／SR／SSR／UR）は<strong class="rn-em">価格だけで機械的に決めた演出用の表示</strong>です。<br><strong class="rn-em">商品の品質・人気・評価・作者さまとは一切関係ありません。</strong></p>
+      <ul class="rn-table">
+        <li><span class="rarity r-FREE">FREE</span>無料</li>
+        <li><span class="rarity r-R">R</span>〜¥999</li>
+        <li><span class="rarity r-SR">SR</span>¥1,000〜¥2,999</li>
+        <li><span class="rarity r-SSR">SSR</span>¥3,000〜¥5,999</li>
+        <li><span class="rarity r-UR">UR</span>¥6,000〜</li>
+      </ul>
+      <p>表示価格は 1 日 1 回取得した Booth 一覧上の<strong class="rn-em">最低価格</strong>です。種類やオプションで高くなる場合や、セール等で現在の価格と違う場合があります。<strong class="rn-em">購入前に必ず Booth の商品ページで価格をご確認ください。</strong></p>
+    </div>
   </header>
 
   <main>
@@ -60,7 +71,7 @@
           <button id="tenClose" type="button" class="small-btn" aria-label="閉じる">✕</button>
         </div>
       </div>
-      <p class="rarity-note small dopa-only">※ レアリティは価格だけで決めた演出用の表示で、商品の品質・評価とは関係ありません。</p>
+      <p class="rarity-note small dopa-only" role="note">⚠️ <strong class="rn-em">レアリティは価格だけで決めた演出用の表示です。商品の品質・人気・評価とは一切関係ありません。</strong> 価格は一覧上の最低価格なので、購入前に必ず Booth で確認してください。</p>
       <div id="tenGrid" class="ten-grid"></div>
     </div>
   </div>

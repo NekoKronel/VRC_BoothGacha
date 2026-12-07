@@ -117,12 +117,24 @@ footer { text-align: center; color: var(--muted); font-size: .75rem; padding: 16
 /* レアリティ表示・注記はドパガキ演出ON のときだけ */
 body:not(.dopa) .rarity, body:not(.dopa) .dopa-only { display: none; }
 .rarity-note {
-  margin: 12px auto 0; max-width: 640px; padding: 8px 12px; border-radius: 10px;
-  font-size: .8rem; line-height: 1.6; text-align: center;
-  background: #fff4d6; color: #6b4e00; border: 1px solid #f2d27a;
+  margin: 14px auto 0; max-width: 680px; padding: 14px 18px; border-radius: 12px;
+  font-size: .95rem; line-height: 1.7; text-align: left;
+  background: #fff1f1; color: #5c0b0b; border: 3px solid #e02424; border-left-width: 10px;
+  box-shadow: 0 4px 16px rgb(224 36 36 / .18);
 }
-.rarity-note.small { margin: 0 0 12px; max-width: none; font-size: .75rem; }
-@media (prefers-color-scheme: dark) { .rarity-note { background: #3a3016; color: #f5dc96; border-color: #6b5a24; } }
+.rarity-note p { margin: 0; }
+.rarity-note p + p, .rarity-note .rn-table + p { margin-top: 8px; }
+.rarity-note .rn-head { font-size: 1.1rem; font-weight: 900; color: #c81e1e; margin-bottom: 6px; }
+.rarity-note .rn-em { color: #c81e1e; background: linear-gradient(transparent 60%, #ffd5d5 60%); font-weight: 800; }
+.rn-table { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-weight: 700; }
+.rn-table li { display: inline-flex; align-items: center; gap: 6px; }
+.rn-table .rarity { position: static; display: inline-block; opacity: 1; font-size: .8rem; }
+.rarity-note.small { margin: 0 0 12px; max-width: none; padding: 10px 14px; font-size: .85rem; border-width: 2px; border-left-width: 8px; }
+@media (prefers-color-scheme: dark) {
+  .rarity-note { background: #3a1212; color: #ffd9d9; border-color: #ff5a5a; }
+  .rarity-note .rn-head, .rarity-note .rn-em { color: #ff8a8a; }
+  .rarity-note .rn-em { background: linear-gradient(transparent 60%, #6b1d1d 60%); }
+}
 
 /* ---------- 10連 ---------- */
 body.modal-open { overflow: hidden; }
