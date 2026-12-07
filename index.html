@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booth VRChat ガチャ</title>
+  <meta name="description" content="BoothのVRChat向け製品をジャンル別にランダム表示します">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Booth VRChat ガチャ</h1>
+    <nav id="genres" aria-label="ジャンル"></nav>
+  </header>
+
+  <main>
+    <article id="card" class="card" aria-live="polite">
+      <a id="thumbLink" class="thumb" target="_blank" rel="noopener">
+        <img id="thumb" alt="" referrerpolicy="no-referrer">
+      </a>
+      <div class="info">
+        <p id="genreTag" class="genre-tag"></p>
+        <h2 id="name">読み込み中…</h2>
+        <p id="shop" class="shop"></p>
+        <p id="price" class="price"></p>
+        <a id="open" class="open-btn" target="_blank" rel="noopener">Boothで見る ↗</a>
+      </div>
+    </article>
+
+    <div class="controls">
+      <button id="prev" type="button" aria-label="前へ">← 戻る</button>
+      <span id="counter" class="counter"></span>
+      <button id="next" type="button" class="primary" aria-label="次へ">次へ →</button>
+    </div>
+    <p class="hint">キーボード: ← → で移動 / Enter で Booth を開く ・ スマホはスワイプでも移動できます</p>
+  </main>
+
+  <footer>
+    <p>商品データは Booth の公開一覧ページから毎日取得しています（<span id="updated">-</span> 更新）。本サイトは Booth / pixiv 非公式です。</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
