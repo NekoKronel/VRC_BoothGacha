@@ -241,26 +241,34 @@ async function capsuleSummon(cards, best) {
   await wait(600);
   ov.classList.remove("rumble");
 
-  // 3. カプセルの色が 1 個ずつ判明（高レアは一度低い色を見せてから昇格）
-  for (const cap of caps) {
+  // 3. カプセルの色が 1 個ずつ判明（一定のリズムで。上段と下段の間に一拍置く）
+  for (let i = 0; i < caps.length; i++) {
     if (skipRequested) break;
-    const fake = cap.r.rank >= 3 && Math.random() < 0.6;
-    if (fake) {
-      setCapColor(cap, RARITIES[cap.r.rank - 1 - Math.floor(Math.random() * 2)]);
-      await wait(260);
-      shakeScreen(1);
-    }
-    setCapColor(cap, cap.r);
-    beep(cap.r.rank, cap.r.rank < 3);
+    const cap = caps[i];
+    if (i === 5) await wait(350);
     if (cap.r.rank >= 3) {
-      burst(cap.el.getBoundingClientRect(), cap.r.rank >= 4 ? 60 : 35, [cap.r.color, "#fff"]);
-      shakeScreen(cap.r.rank >= 4 ? 2 : 1);
-      await wait(cap.r.rank >= 4 ? 450 : 300);
+      // 高レア: まずそのカプセルだけ震えてタメる → 低い色を見せてから昇格することも
+      cap.el.classList.add("tension");
+      try { [0, 1, 2].forEach((k) => tone(220 + k * 60, k * 0.12, 0.1, "sawtooth", 0.025)); } catch {}
+      await wait(450);
+      cap.el.classList.remove("tension");
+      if (Math.random() < 0.6) {
+        setCapColor(cap, RARITIES[cap.r.rank - 1 - Math.floor(Math.random() * 2)]);
+        beep(1, true);
+        await wait(380);
+      }
+      setCapColor(cap, cap.r);
+      beep(cap.r.rank);
+      burst(cap.el.getBoundingClientRect(), cap.r.rank >= 4 ? 50 : 30, [cap.r.color, "#fff"]);
+      await wait(550);
     } else {
-      await wait(130);
+      setCapColor(cap, cap.r);
+      beep(cap.r.rank, true);
+      await wait(260);
     }
   }
-  caps.forEach((cap) => setCapColor(cap, cap.r));
+  // スキップされた場合だけ、残りをアニメーションなしで一括表示
+  caps.forEach((cap) => cap.el.dataset.rarity !== cap.r.id && setCapColor(cap, cap.r, false));
 
   // 4. 結果の煽り
   const nHigh = caps.filter((c) => c.r.rank >= 3).length;
@@ -281,10 +289,11 @@ async function capsuleSummon(cards, best) {
   skipRequested = false;
 }
 
-function setCapColor(cap, r) {
+function setCapColor(cap, r, animate = true) {
   cap.el.style.setProperty("--c", r.color);
   cap.el.dataset.rarity = r.id;
   cap.el.classList.remove("lit");
+  if (!animate) return;
   void cap.el.offsetWidth;
   cap.el.classList.add("lit");
 }

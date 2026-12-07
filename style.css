@@ -326,7 +326,8 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
   bottom: 0; border-radius: 0 0 var(--s) var(--s);
   background: linear-gradient(#f4f4f8, #b9b9c8); border-top: 3px solid #555;
 }
-.capsules .capsule.lit { animation: capLit .35s cubic-bezier(.2, 2, .4, 1); }
+.capsules .capsule.lit { animation: capLit .25s cubic-bezier(.2, 2, .4, 1); }
+.capsules .capsule.tension { animation: rumble .08s linear infinite; filter: brightness(1.4) drop-shadow(0 0 12px #fff); }
 @keyframes capLit { from { transform: scale(1.5); filter: brightness(2.5); } to { transform: none; } }
 .capsule[data-rarity="SSR"] { filter: drop-shadow(0 0 14px #ffc61a); }
 .capsule[data-rarity="UR"] { filter: drop-shadow(0 0 18px #ff3d7f); }
