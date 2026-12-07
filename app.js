@@ -155,26 +155,39 @@ function wait(ms) {
   });
 }
 
-// ---------- ドパガキ演出: 召喚（昇格演出） ----------
+// ---------- ドパガキ演出: 単発用の召喚演出 ----------
+// 魔法陣 → 光が集まる → 光球が昇格（衝撃波・稲妻）→ ひび割れ → 砕け散る → カードが回転して登場
 async function summon(rank) {
   skipRequested = false;
   const ov = $("summon");
   const orb = ov.querySelector(".summon-orb");
   const text = ov.querySelector(".summon-text");
+  const layer = ov.querySelector(".summon-fx");
+  layer.innerHTML = "";
   ov.hidden = false;
   ov.className = "summon";
+  orb.className = "summon-orb";
   text.textContent = "";
   text.className = "summon-text";
-  void ov.offsetWidth;
-  ov.classList.add("active");
 
-  // 色が R → SR → SSR → UR と昇格していく。低レアから始まることもある
   const top = Math.max(rank, 1);
   const start = Math.min(top, 1 + Math.floor(Math.random() * 2));
   const stages = [];
   for (let r = start; r <= top; r++) stages.push(r);
   if (rank === 0) stages.splice(0, stages.length, 0);
+  const first = RARITIES[stages[0]];
+  ov.style.setProperty("--c", first.color);
+  ov.dataset.rarity = first.id;
 
+  // 1. 魔法陣が展開して、四方から光が集まってくる
+  void ov.offsetWidth;
+  ov.classList.add("active", "charging");
+  converge(layer, 36);
+  riser(0.9);
+  await wait(900);
+  ov.classList.remove("charging");
+
+  // 2. 光球が出現して昇格していく
   for (let i = 0; i < stages.length; i++) {
     const r = RARITIES[stages[i]];
     ov.style.setProperty("--c", r.color);
@@ -182,6 +195,7 @@ async function summon(rank) {
     orb.classList.remove("pop");
     void orb.offsetWidth;
     orb.classList.add("pop");
+    shockwave(layer, r.color);
     beep(r.rank, i === 0);
     if (i > 0) {
       text.textContent = r.rank >= 4 ? "超激アツ!!!" : r.rank >= 3 ? "激アツ!!" : "昇格!";
@@ -190,21 +204,94 @@ async function summon(rank) {
       text.className = `summon-text show t-${r.id}`;
       shakeScreen(r.rank >= 4 ? 2 : 1);
       burst(null, r.rank >= 3 ? 50 : 20, [r.color, "#fff"]);
+      if (r.rank >= 3) lightning(layer, r.rank >= 4 ? 7 : 4);
     }
-    await wait(i === 0 ? 450 : 520);
+    await wait(i === 0 ? 500 : 600);
   }
   if (rank >= 3) {
     text.textContent = rank >= 4 ? "！？！？" : "！？";
     text.className = "summon-text";
     void text.offsetWidth;
     text.className = `summon-text show t-${RARITIES[rank].id}`;
-    await wait(rank >= 4 ? 650 : 400);
+    lightning(layer, rank >= 4 ? 10 : 5);
+    await wait(rank >= 4 ? 700 : 450);
   }
+
+  // 3. ひび割れて砕け散る
+  orb.classList.add("crack");
+  try { tone(140, 0, 0.25, "sawtooth", 0.04); } catch {}
+  await wait(rank >= 3 ? 450 : 280);
+  orb.classList.add("gone");
+  shatter(layer, RARITIES[rank].color, rank >= 3 ? 22 : 14);
+  try { tone(1760, 0, 0.3, "triangle", 0.05); tone(2637, 0.04, 0.35, "triangle", 0.03); } catch {}
   ov.classList.add("flash");
-  await wait(140);
+  await wait(260);
   ov.hidden = true;
   ov.className = "summon";
+  layer.innerHTML = "";
   skipRequested = false;
+}
+
+function converge(layer, n) {
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("i");
+    p.className = "spark-in";
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 260 + Math.random() * 380;
+    p.style.setProperty("--x", Math.cos(ang) * dist + "px");
+    p.style.setProperty("--y", Math.sin(ang) * dist + "px");
+    p.style.animationDelay = Math.random() * 500 + "ms";
+    layer.appendChild(p);
+  }
+}
+function shockwave(layer, color) {
+  const w = document.createElement("i");
+  w.className = "shockwave";
+  w.style.borderColor = color;
+  layer.appendChild(w);
+  setTimeout(() => w.remove(), 800);
+}
+function lightning(layer, n) {
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement("i");
+    b.className = "bolt";
+    b.style.setProperty("--rot", Math.random() * 360 + "deg");
+    b.style.animationDelay = Math.random() * 250 + "ms";
+    layer.appendChild(b);
+    setTimeout(() => b.remove(), 700);
+  }
+  try { tone(80, 0, 0.3, "sawtooth", 0.05); } catch {}
+}
+function shatter(layer, color, n) {
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("i");
+    s.className = "shard";
+    const ang = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+    const dist = 250 + Math.random() * 300;
+    s.style.background = i % 3 ? color : "#fff";
+    s.style.setProperty("--x", Math.cos(ang) * dist + "px");
+    s.style.setProperty("--y", Math.sin(ang) * dist + "px");
+    s.style.setProperty("--rot", (Math.random() - 0.5) * 900 + "deg");
+    layer.appendChild(s);
+  }
+}
+function riser(sec) {
+  try {
+    if (!state.sound) return;
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = "sawtooth";
+    const t0 = audio.currentTime;
+    o.frequency.setValueAtTime(120, t0);
+    o.frequency.exponentialRampToValueAtTime(900, t0 + sec);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.03, t0 + sec * 0.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + sec);
+    o.connect(g).connect(audio.destination);
+    o.start(t0);
+    o.stop(t0 + sec + 0.05);
+  } catch {}
 }
 
 // ---------- ドパガキ演出: 10連専用カプセル演出 ----------
@@ -529,12 +616,13 @@ function shakeScreen(level = 1) {
 
 function celebrate(r) {
   const card = $("card");
-  card.classList.remove("dopa-hit");
+  card.classList.remove("dopa-hit", "flip-in");
   void card.offsetWidth;
-  card.classList.add("dopa-hit");
+  card.classList.add("dopa-hit", "flip-in");
   screenFlash(r.rank >= 3 ? r.color : "#fff");
   const rect = $("thumb").getBoundingClientRect();
   burst(rect, [25, 20, 35, 80, 140][r.rank], r.rank >= 3 ? COLORS : [r.color, "#fff", "#ffd23f"]);
+  sparkles(card.getBoundingClientRect(), [8, 6, 12, 22, 32][r.rank], r.rank >= 3 ? ["#fff", "#ffd23f", r.color] : ["#fff", r.color]);
   if (r.rank >= 3) {
     shakeScreen(2);
     fanfare(r.rank);
@@ -544,6 +632,26 @@ function celebrate(r) {
     flashText("SR!", "SR");
   } else if (r.id === "FREE") {
     flashText("タダ!!", "FREE");
+  }
+}
+
+// カードの周りでキラキラ光る星
+function sparkles(rect, n, colors) {
+  const fx = $("fx");
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("b");
+    s.className = "twinkle";
+    s.textContent = "✦";
+    const side = Math.random();
+    const x = rect.left - 20 + Math.random() * (rect.width + 40);
+    const y = side < 0.5 ? rect.top - 20 + Math.random() * 60 : rect.bottom - 40 + Math.random() * 60;
+    s.style.left = (i % 2 ? x : (Math.random() < 0.5 ? rect.left - 10 : rect.right - 10) + Math.random() * 20) + "px";
+    s.style.top = (i % 2 ? y : rect.top + Math.random() * rect.height) + "px";
+    s.style.color = colors[i % colors.length];
+    s.style.fontSize = 12 + Math.random() * 22 + "px";
+    s.style.animationDelay = Math.random() * 900 + "ms";
+    fx.appendChild(s);
+    setTimeout(() => s.remove(), 2400);
   }
 }
 
@@ -579,6 +687,7 @@ function renderGenres() {
 }
 
 function clearCard() {
+  $("aura").dataset.rarity = "";
   $("rarity").textContent = "";
   $("rarity").className = "rarity";
   $("thumb").removeAttribute("src");
@@ -620,6 +729,7 @@ function render() {
   void card.offsetWidth; // アニメーションを再生し直す
   card.classList.add("enter");
   card.dataset.rarity = r.id;
+  $("aura").dataset.rarity = state.dopa && r.rank >= 3 ? r.id : "";
   const img = $("thumb");
   if (img.getAttribute("src") !== it.thumb) {
     img.classList.add("loading"); // 前の画像が残らないよう読み込み完了まで隠す

@@ -350,3 +350,80 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
 .caps-text.t-SR { color: #d7a6ff; }
 .caps-text.t-SSR { color: #ffd23f; }
 .caps-text.t-UR { color: #ff3d7f; animation: stamp .4s cubic-bezier(.2, 2, .4, 1) forwards, rainbow .5s linear infinite; }
+
+/* ---------- 単発専用: 魔法陣・集光・衝撃波・稲妻・砕け散り ---------- */
+.summon-circle { position: absolute; width: min(80vmin, 560px); aspect-ratio: 1; opacity: 0; transition: opacity .4s; }
+.summon.active .summon-circle { opacity: 1; }
+.summon-circle .ring { position: absolute; border-radius: 50%; border: 2px solid var(--c); box-shadow: 0 0 18px var(--c), inset 0 0 18px var(--c); transition: border-color .3s, box-shadow .3s; }
+.summon-circle .r1 { inset: 0; border-style: dashed; border-width: 3px; animation: spin 8s linear infinite; }
+.summon-circle .r2 {
+  inset: 10%; border-width: 0; box-shadow: none;
+  background: repeating-conic-gradient(var(--c) 0 2deg, transparent 2deg 15deg);
+  mask-image: radial-gradient(circle, transparent 62%, #000 63% 68%, transparent 69%);
+  animation: spin 5s linear infinite reverse;
+}
+.summon-circle .r3 { inset: 22%; border-style: double; border-width: 6px; animation: spin 3s linear infinite; }
+.summon.charging .summon-circle { animation: circleIn .9s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes circleIn { from { transform: scale(.2) rotate(-180deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.summon.charging .summon-orb { transform: scale(0); animation: none; }
+.summon.charging .summon-rays { opacity: .15; }
+.summon-orb { transition: transform .3s; }
+
+.summon-fx { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; }
+.summon-fx > i { position: absolute; left: 50%; top: 50%; }
+.spark-in {
+  width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px var(--c);
+  animation: sparkIn .6s ease-in both;
+}
+@keyframes sparkIn { from { transform: translate(var(--x), var(--y)) scale(1.4); opacity: 0; } 30% { opacity: 1; } to { transform: translate(0, 0) scale(.3); opacity: 0; } }
+.shockwave {
+  width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 6px solid #fff;
+  animation: shock .75s ease-out forwards;
+}
+@keyframes shock { from { transform: scale(1); opacity: 1; } to { transform: scale(22); opacity: 0; border-width: 1px; } }
+.bolt {
+  width: 6px; height: 50vmax; margin-left: -3px; transform-origin: top center; transform: rotate(var(--rot));
+  background: linear-gradient(#fff, var(--c) 40%, transparent);
+  clip-path: polygon(50% 0, 100% 20%, 30% 35%, 100% 55%, 20% 70%, 80% 100%, 0 60%, 70% 45%, 0 30%);
+  filter: drop-shadow(0 0 6px var(--c)); opacity: 0;
+  animation: bolt .45s steps(3) both;
+}
+@keyframes bolt { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } 50% { opacity: .2; } }
+.shard {
+  width: 26px; height: 34px; margin: -17px -13px; clip-path: polygon(50% 0, 100% 60%, 30% 100%, 0 40%);
+  box-shadow: 0 0 12px #fff; animation: shard .7s cubic-bezier(.1, .7, .3, 1) forwards;
+}
+@keyframes shard { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--rot)) scale(.4); opacity: 0; } }
+.summon-orb.crack { animation: crack .08s linear infinite; filter: brightness(1.6); }
+.summon-orb.crack::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background:
+    linear-gradient(35deg, transparent 47%, #fff 48% 50%, transparent 51%),
+    linear-gradient(-60deg, transparent 47%, #fff 48% 50%, transparent 51%),
+    linear-gradient(100deg, transparent 47%, #fff 48% 49%, transparent 50%);
+  filter: drop-shadow(0 0 6px #fff);
+}
+@keyframes crack { 25% { transform: translate(-4px, 2px) scale(1.04); } 75% { transform: translate(4px, -2px) scale(.98); } }
+.summon-orb.gone { visibility: hidden; }
+
+/* ---------- 単発専用: カード登場（回転）・オーラ・キラキラ ---------- */
+.card-wrap { position: relative; }
+.card-wrap .card { position: relative; z-index: 1; }
+.aura { position: absolute; inset: -44px -60px; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .4s; overflow: hidden; border-radius: 40px; }
+.aura::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax; margin: -100vmax;
+  background: repeating-conic-gradient(var(--aura) 0 8deg, transparent 8deg 24deg);
+  mask-image: radial-gradient(circle, #000 22%, transparent 42%);
+  animation: spin 10s linear infinite;
+}
+.dopa .aura[data-rarity="SSR"] { --aura: rgb(255 198 26 / .5); opacity: 1; }
+.dopa .aura[data-rarity="UR"] { --aura: rgb(255 61 127 / .5); opacity: 1; animation: rainbow 3s linear infinite; }
+body:not(.dopa) .aura { display: none; }
+.card.flip-in { animation: flipIn .55s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes flipIn {
+  0% { transform: perspective(1200px) rotateY(-540deg) scale(.4); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: perspective(1200px) rotateY(0) scale(1); }
+}
+.fx b.twinkle { position: absolute; font-weight: 400; text-shadow: 0 0 8px currentColor; animation: twinkle 1.2s ease-in-out both; }
+@keyframes twinkle { 0%, 100% { transform: scale(0) rotate(0); opacity: 0; } 40% { transform: scale(1.2) rotate(90deg); opacity: 1; } 70% { transform: scale(.8) rotate(160deg); opacity: .8; } }
