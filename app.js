@@ -223,7 +223,7 @@ async function capsuleSummon(cards, best) {
   const caps = cards.map((c, i) => {
     const el = document.createElement("div");
     el.className = "capsule";
-    el.style.animationDelay = i * 80 + "ms";
+    el.style.setProperty("--drop-delay", i * 80 + "ms"); // 落下アニメーションだけに使う遅延
     el.innerHTML = '<div class="cap-top"></div><div class="cap-bottom"></div><div class="cap-beam"></div>';
     grid.appendChild(el);
     setTimeout(() => !skipRequested && tone(330 + i * 40, 0, 0.08, "triangle", 0.03), i * 80 + 350);

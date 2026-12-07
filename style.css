@@ -313,7 +313,7 @@ body.shake2 main, body.shake2 .modal-inner { animation: shake2 .45s ease-in-out;
   --c: #c9c9d6; --s: clamp(48px, 13vw, 96px);
   position: relative; width: var(--s); height: var(--s);
 }
-.capsules.drop .capsule { animation: capDrop .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+.capsules.drop .capsule { animation: capDrop .55s cubic-bezier(.3, 1.5, .5, 1) var(--drop-delay, 0s) both; }
 @keyframes capDrop { from { transform: translateY(-110vh) rotate(-180deg); } to { transform: none; } }
 .capsules:not(.drop):not(.landed) .capsule { visibility: hidden; }
 .cap-top, .cap-bottom { position: absolute; left: 0; width: 100%; height: 50%; transition: background .2s; }
