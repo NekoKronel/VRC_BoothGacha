@@ -800,15 +800,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-let touchX = null;
-$("card").addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
-$("card").addEventListener("touchend", (e) => {
-  if (touchX == null) return;
-  const dx = e.changedTouches[0].clientX - touchX;
-  touchX = null;
-  if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
-});
-
 // ---------- 起動 ----------
 await load();
 if (state.genre !== "all" && !GENRE_IDS.has(state.genre)) state.genre = "all";
