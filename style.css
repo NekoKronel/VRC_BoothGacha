@@ -523,9 +523,19 @@ body:not(.dopa) .aura { display: none; }
     grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 6px;
   }
   .ten-card { min-height: 0; border-radius: 10px; }
-  /* サムネ（正方形・段の高さいっぱい）を左、名前と価格を右に並べる */
-  .ten-face { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; height: 100%; }
-  .ten-thumb { grid-row: 1 / 3; height: 100%; aspect-ratio: 1; min-height: 0; }
+  /* サムネ（正方形・段の高さいっぱい）を左、名前と価格を右に並べる。
+     Safari は aspect-ratio からの列幅計算が崩れるため、カードを container にして
+     サムネの幅を「カードの高さ（cqh）」で明示する */
+  .ten-card { container-type: size; }
+  .ten-face {
+    display: grid; height: 100%; height: 100cqh;
+    grid-template-columns: 45% minmax(0, 1fr);
+    grid-template-columns: min(100cqh, 60cqw) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .ten-thumb { grid-row: 1 / 3; grid-column: 1; width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; }
+  .ten-thumb img { object-fit: cover; }
+  .ten-name, .ten-price { grid-column: 2; }
   .ten-thumb .rarity { top: 3px; left: 3px; font-size: .58rem; padding: 1px 5px; }
   .ten-name { margin: 5px 6px 0; font-size: .66rem; line-height: 1.35; -webkit-line-clamp: 4; align-self: start; overflow-wrap: anywhere; }
   .ten-price { margin: 0 6px 5px; font-size: .72rem; align-self: end; }
