@@ -230,16 +230,22 @@ async function capsuleSummon(cards, best) {
     return { el, r: c.r };
   });
   void ov.offsetWidth;
+  // 最後のカプセルが実際に着地するまで待つ（端末が重くてもズレないよう、時間ではなくアニメーション終了で判定）
+  const lastLanded = new Promise((r) => caps.at(-1).el.addEventListener("animationend", r, { once: true }));
   ov.classList.add("drop");
-  await wait(80 * 10 + 500);
+  await Promise.race([lastLanded, wait(3000)]);
   // 落下アニメーションを外す（外さないと揺れ演出の後に再生し直されてしまう）
   ov.classList.replace("drop", "landed");
+  await wait(250);
 
-  // 2. ガタガタ揺れる
-  ov.classList.add("rumble");
-  try { [0, 1, 2, 3].forEach((i) => tone(110 + i * 10, i * 0.1, 0.1, "sawtooth", 0.03)); } catch {}
-  await wait(600);
-  ov.classList.remove("rumble");
+  // 2. 全部そろってからガタガタ揺れる
+  if (!skipRequested) {
+    ov.classList.add("rumble");
+    try { [0, 1, 2, 3, 4, 5].forEach((i) => tone(110 + i * 12, i * 0.12, 0.12, "sawtooth", 0.03)); } catch {}
+    await wait(800);
+    ov.classList.remove("rumble");
+    await wait(300);
+  }
 
   // 3. カプセルの色が 1 個ずつ判明（一定のリズムで。上段と下段の間に一拍置く）
   for (let i = 0; i < caps.length; i++) {
