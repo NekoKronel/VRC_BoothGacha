@@ -206,6 +206,86 @@ async function summon(rank) {
   skipRequested = false;
 }
 
+// ---------- ドパガキ演出: 10連専用カプセル演出 ----------
+async function capsuleSummon(cards, best) {
+  skipRequested = false;
+  const ov = $("capsules");
+  const grid = ov.querySelector(".caps-grid");
+  const text = ov.querySelector(".caps-text");
+  grid.innerHTML = "";
+  text.className = "caps-text";
+  text.textContent = "";
+  ov.className = "capsules";
+  ov.hidden = false;
+
+  // 1. カプセルが 10 個降ってくる
+  const caps = cards.map((c, i) => {
+    const el = document.createElement("div");
+    el.className = "capsule";
+    el.style.animationDelay = i * 80 + "ms";
+    el.innerHTML = '<div class="cap-top"></div><div class="cap-bottom"></div><div class="cap-beam"></div>';
+    grid.appendChild(el);
+    setTimeout(() => !skipRequested && tone(330 + i * 40, 0, 0.08, "triangle", 0.03), i * 80 + 350);
+    return { el, r: c.r };
+  });
+  void ov.offsetWidth;
+  ov.classList.add("drop");
+  await wait(80 * 10 + 500);
+
+  // 2. ガタガタ揺れる
+  ov.classList.add("rumble");
+  try { [0, 1, 2, 3].forEach((i) => tone(110 + i * 10, i * 0.1, 0.1, "sawtooth", 0.03)); } catch {}
+  await wait(600);
+  ov.classList.remove("rumble");
+
+  // 3. カプセルの色が 1 個ずつ判明（高レアは一度低い色を見せてから昇格）
+  for (const cap of caps) {
+    if (skipRequested) break;
+    const fake = cap.r.rank >= 3 && Math.random() < 0.6;
+    if (fake) {
+      setCapColor(cap, RARITIES[cap.r.rank - 1 - Math.floor(Math.random() * 2)]);
+      await wait(260);
+      shakeScreen(1);
+    }
+    setCapColor(cap, cap.r);
+    beep(cap.r.rank, cap.r.rank < 3);
+    if (cap.r.rank >= 3) {
+      burst(cap.el.getBoundingClientRect(), cap.r.rank >= 4 ? 60 : 35, [cap.r.color, "#fff"]);
+      shakeScreen(cap.r.rank >= 4 ? 2 : 1);
+      await wait(cap.r.rank >= 4 ? 450 : 300);
+    } else {
+      await wait(130);
+    }
+  }
+  caps.forEach((cap) => setCapColor(cap, cap.r));
+
+  // 4. 結果の煽り
+  const nHigh = caps.filter((c) => c.r.rank >= 3).length;
+  text.textContent =
+    best >= 4 ? "虹カプセル確定!!!" : nHigh >= 2 ? `金カプセル×${nHigh}!!` : best >= 3 ? "金カプセル!!" : best >= 2 ? "SR以上確定!" : "オープン!";
+  text.className = `caps-text show t-${RARITIES[best].id}`;
+  if (best >= 3) { shakeScreen(2); fanfare(best); }
+  await wait(best >= 3 ? 900 : 500);
+
+  // 5. 一斉に開く
+  ov.classList.add("open");
+  screenFlash(best >= 4 ? "#ff9ad5" : best >= 3 ? "#ffe27a" : "#fff");
+  caps.forEach((cap) => burst(cap.el.getBoundingClientRect(), 8 + cap.r.rank * 6, [cap.r.color, "#fff"]));
+  try { tone(1568, 0, 0.4, "triangle", 0.05); tone(2093, 0.05, 0.5, "triangle", 0.04); } catch {}
+  await wait(650);
+  ov.hidden = true;
+  ov.className = "capsules";
+  skipRequested = false;
+}
+
+function setCapColor(cap, r) {
+  cap.el.style.setProperty("--c", r.color);
+  cap.el.dataset.rarity = r.id;
+  cap.el.classList.remove("lit");
+  void cap.el.offsetWidth;
+  cap.el.classList.add("lit");
+}
+
 // ---------- 10連 ----------
 let tenRun = 0;
 
@@ -266,7 +346,7 @@ async function openTen() {
   cards.forEach((c) => grid.appendChild(c.el));
   const best = cards.reduce((m, c) => Math.max(m, c.r.rank), 0);
 
-  if (state.dopa) await summon(best);
+  if (state.dopa) await capsuleSummon(cards, best);
   if (run !== tenRun) return;
 
   applyDopaVisibility();
@@ -333,6 +413,7 @@ function closeTen() {
   wakeSkip?.();
   state.busy = false;
   $("summon").hidden = true;
+  $("capsules").hidden = true;
   $("cutin").hidden = true;
   $("tenModal").hidden = true;
   $("tenModal").classList.remove("aura-ssr", "aura-ur", "finale");
@@ -550,6 +631,7 @@ $("tenClose").onclick = closeTen;
 $("tenModal").addEventListener("click", (e) => { if (e.target === $("tenModal")) closeTen(); });
 $("summon").addEventListener("click", skip);
 $("cutin").addEventListener("click", skip);
+$("capsules").addEventListener("click", skip);
 
 $("freeOnly").checked = state.freeOnly;
 $("freeOnly").onchange = (e) => {
