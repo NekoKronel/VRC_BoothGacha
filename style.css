@@ -148,6 +148,8 @@ body.modal-open { overflow: hidden; }
 .small-btn { border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; font-weight: 700; cursor: pointer; background: var(--chip); color: var(--fg); }
 .small-btn.primary { background: var(--fg); color: var(--bg); }
 .small-btn[hidden] { display: none; }
+/* 10連結果の下部ボタン（スマホのみ表示） */
+.ten-foot { display: none; }
 
 .ten-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 640px) { .ten-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -517,6 +519,13 @@ body:not(.dopa) .aura { display: none; }
   .modal-head { margin-bottom: 6px; flex-wrap: nowrap; }
   .modal-head h2 { font-size: .95rem; white-space: nowrap; }
   .modal-head .small-btn { padding: 6px 10px; font-size: .8rem; }
+  /* もう10連・閉じるは親指が届く下側に置く（上の同じボタンは隠す） */
+  .modal-head .small-btn { display: none; }
+  .ten-foot { display: flex; gap: 8px; margin-top: 8px; flex: none; }
+  .ten-foot .small-btn { padding: 13px 10px; font-size: 1rem; border-radius: 12px; }
+  .ten-foot #tenCloseBottom { flex: 1; }
+  .ten-foot #tenAgainBottom { flex: 2.2; }
+  .dopa .ten-foot #tenAgainBottom { background: linear-gradient(90deg, #ff4d8d, #ffb03b); color: #fff; }
   .rarity-note.small { margin: 0 0 6px; padding: 5px 8px; font-size: .66rem; line-height: 1.45; border-width: 2px; border-left-width: 6px; }
   .ten-grid {
     flex: 1; min-height: 0;

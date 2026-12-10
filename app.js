@@ -461,6 +461,7 @@ async function openTen() {
   modal.hidden = false;
   document.body.classList.add("modal-open");
   $("tenSkip").hidden = false;
+  $("tenAgainBottom").textContent = "スキップ ▶▶";
 
   if (state.dopa && best >= 3) modal.classList.add(best >= 4 ? "aura-ur" : "aura-ssr");
   await wait(state.dopa ? 300 : 120);
@@ -475,6 +476,7 @@ async function openTen() {
   if (run !== tenRun) return;
   cards.forEach((c) => revealCard(c, true));
   $("tenSkip").hidden = true;
+  $("tenAgainBottom").textContent = "🎰 もう10連";
   if (state.dopa) {
     modal.classList.add("finale");
     if (best >= 3) { confettiRain(best >= 4 ? 160 : 90); fanfare(best); }
@@ -761,6 +763,8 @@ $("next").onclick = next;
 $("prev").onclick = prev;
 $("ten").onclick = openTen;
 $("tenAgain").onclick = () => { if (state.busy) skip(); else openTen(); };
+$("tenAgainBottom").onclick = $("tenAgain").onclick;
+$("tenCloseBottom").onclick = closeTen;
 $("tenSkip").onclick = skip;
 $("tenClose").onclick = closeTen;
 $("tenModal").addEventListener("click", (e) => { if (e.target === $("tenModal")) closeTen(); });
