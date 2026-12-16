@@ -5,6 +5,10 @@
 //   node scripts/fetch-booth.mjs            # 全ジャンル
 //   PAGES=3 node scripts/fetch-booth.mjs    # 1並び順あたりのページ数を変更
 //   GENRES=hair,clothes node scripts/...    # 一部ジャンルだけ更新（他ジャンルは既存データを保持）
+//
+// 取得した商品は前回までのデータに「蓄積」する。毎日少しずつ深いページも巡回するので、
+// 日がたつほど商品数が増える。各商品には最後に一覧で見かけた日（seen）を記録し、
+// KEEP_DAYS 日見かけなかった商品（削除・非公開・タグ変更の可能性）は外す。
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { GENRES } from "./genres.mjs";
@@ -17,6 +21,11 @@ const PASSES = [
   { label: "new", params: { sort: "new" } },
   { label: "free", params: { max_price: "0" } },
 ];
+// 人気順の深いページを日替わりで巡回する: 1日 DEEP_PAGES ページずつ、PAGES+1〜DEEP_MAX ページを一周
+const DEEP_PAGES = Number(process.env.DEEP_PAGES || 4);
+const DEEP_MAX = Number(process.env.DEEP_MAX || 60);
+const KEEP_DAYS = Number(process.env.KEEP_DAYS || 90);
+const MAX_PER_GENRE = Number(process.env.MAX_PER_GENRE || 4000);
 const DELAY_MS = Number(process.env.DELAY_MS || 1500);
 const OUT = new URL("../data/items.json", import.meta.url);
 const ONLY = process.env.GENRES ? process.env.GENRES.split(",") : null;
@@ -90,41 +99,69 @@ async function fetchText(url) {
   return "";
 }
 
+function deepPages(day) {
+  const span = Math.max(0, DEEP_MAX - PAGES);
+  if (!span || !DEEP_PAGES) return [];
+  const rounds = Math.ceil(span / DEEP_PAGES);
+  const start = PAGES + 1 + (day % rounds) * DEEP_PAGES;
+  return Array.from({ length: DEEP_PAGES }, (_, i) => start + i).filter((p) => p <= DEEP_MAX);
+}
+
 async function main() {
   let previous = {};
   try {
     previous = JSON.parse(await readFile(OUT, "utf8")).genres || {};
   } catch {}
 
+  const today = new Date().toISOString().slice(0, 10);
+  const day = Math.floor(Date.now() / 86400000);
+  const cutoff = new Date(Date.now() - KEEP_DAYS * 86400000).toISOString().slice(0, 10);
+  const deep = deepPages(day);
+  console.log(`deep pages today: ${deep.join(",") || "-"}`);
+
   const genres = {};
+  let fresh = 0;
   for (const g of GENRES) {
+    const old = previous[g.id] || [];
     if (ONLY && !ONLY.includes(g.id)) {
-      genres[g.id] = previous[g.id] || [];
+      genres[g.id] = old;
       continue;
     }
     const map = new Map();
-    for (const pass of PASSES) {
-      for (let page = 1; page <= PAGES; page++) {
-        const url = listUrl(g.source, page, pass.params);
+    const runs = PASSES.map((pass) => ({ ...pass, pages: Array.from({ length: PAGES }, (_, i) => i + 1) }));
+    runs.push({ label: "deep", params: {}, pages: deep });
+    for (const run of runs) {
+      for (const page of run.pages) {
+        const url = listUrl(g.source, page, run.params);
         const items = parseList(await fetchText(url));
-        console.log(`${g.id} ${pass.label} p${page}: ${items.length}`);
-        items.forEach((it) => map.set(it.id, it));
+        console.log(`${g.id} ${run.label} p${page}: ${items.length}`);
+        items.forEach((it) => map.set(it.id, { ...it, seen: today }));
         await sleep(DELAY_MS);
         if (items.length === 0) break;
       }
     }
-    // 取得に失敗したジャンルは前回のデータを残す
-    genres[g.id] = map.size ? [...map.values()] : previous[g.id] || [];
+    fresh += map.size;
+    // 前回までの商品に今回の結果を重ねる（名前・価格・サムネは最新で上書き）。
+    // seen の無い旧データは今日見かけた扱いにして、ここから日数を数える
+    const merged = new Map(old.map((it) => [it.id, { ...it, seen: it.seen || today }]));
+    for (const [id, it] of map) merged.set(id, it);
+    let list = [...merged.values()].filter((it) => it.seen >= cutoff);
+    if (list.length > MAX_PER_GENRE) {
+      list.sort((a, b) => (a.seen < b.seen ? 1 : a.seen > b.seen ? -1 : 0));
+      list = list.slice(0, MAX_PER_GENRE);
+    }
+    console.log(`${g.id}: fetched ${map.size}, stored ${list.length} (prev ${old.length})`);
+    genres[g.id] = list;
   }
 
   const total = Object.values(genres).reduce((n, a) => n + a.length, 0);
-  if (total === 0) {
+  if (fresh === 0 && !ONLY) {
     console.error("1件も取得できませんでした。Booth の HTML 構造が変わった可能性があります。");
     process.exit(1);
   }
   await mkdir(new URL("../data/", import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), genres }) + "\n");
-  console.log(`saved ${total} items`);
+  console.log(`saved ${total} items (fetched today ${fresh})`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();
